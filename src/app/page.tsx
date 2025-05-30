@@ -5,13 +5,10 @@ import { Apple, Youtube } from "lucide-react";
 import { ArtistInfo } from "@/components/fanlink/ArtistInfo";
 import { StreamingLinks } from "@/components/fanlink/StreamingLinks";
 import { Leaderboard } from "@/components/fanlink/Leaderboard";
-import { AIPostIdeaGenerator } from "@/components/fanlink/AIPostIdeaGenerator";
-import { AIContentCreator } from "@/components/fanlink/AIContentCreator";
 import { SpotifyIcon } from "@/components/icons/SpotifyIcon";
 import type { Fan, StreamingPlatform } from "@/lib/types";
 import useLocalStorage from "@/hooks/use-local-storage";
 import { useToast } from "@/hooks/use-toast";
-import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -140,13 +137,6 @@ export default function FanLinkHubPage() {
 
         <Leaderboard fans={leaderboard} currentFanId={currentFanId} />
         
-        <Separator className="my-8 bg-border/50" />
-
-        <div className="space-y-8">
-          <AIPostIdeaGenerator artistName={ARTIST_NAME} fanEngagementPoints={fanPoints} />
-          <AIContentCreator artistName={ARTIST_NAME} />
-        </div>
-
         <footer className="text-center py-8 text-muted-foreground">
           <p>&copy; {new Date().getFullYear()} {ARTIST_NAME}. All rights reserved.</p>
         </footer>
