@@ -18,7 +18,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const CURRENT_USER_KEY = "tunespark-currentUser";
 
-// Mock Posts Data - Now includes artistId
+// Fixed base time for mock posts to ensure consistency
+const MOCK_BASE_TIMESTAMP = new Date('2024-07-29T12:00:00Z').getTime();
+
 const mockPosts: Post[] = [
   {
     id: 'mockpost1',
@@ -27,10 +29,10 @@ const mockPosts: Post[] = [
     artistProfilePictureUrl: 'https://placehold.co/100x100.png?text=GG',
     message: 'Excited to announce our new tour dates! Coming to a city near you. Check our website for details. 🎶🎸 #NewTour #LiveMusic',
     photoDataUrl: 'https://placehold.co/600x400.png',
-    timestamp: new Date(Date.now() - 1000 * 60 * 30).getTime(), // 30 minutes ago
+    timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 30, // 30 minutes before base
     likes: ['fan1', 'fan2', 'fan3'],
     comments: [
-      { id: 'comment1', postId: 'mockpost1', fanId: 'fan1', fanName: 'MusicLover101', text: 'Can\'t wait! 🎉', timestamp: Date.now() - 1000 * 60 * 10 }
+      { id: 'comment1', postId: 'mockpost1', fanId: 'fan1', fanName: 'MusicLover101', text: 'Can\'t wait! 🎉', timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 10 }
     ],
   },
   {
@@ -40,7 +42,7 @@ const mockPosts: Post[] = [
     artistProfilePictureUrl: 'https://placehold.co/100x100.png?text=SS',
     message: 'Studio vibes today! Working on some new tracks. What kind of sounds are you hoping to hear on the next album? 🤔🎧',
     photoDataUrl: 'https://placehold.co/600x400.png',
-    timestamp: new Date(Date.now() - 1000 * 60 * 60 * 3).getTime(), // 3 hours ago
+    timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 3, // 3 hours before base
     likes: ['fan4', 'fan5'],
     comments: [],
   },
@@ -51,11 +53,11 @@ const mockPosts: Post[] = [
     // No artist profile pic
     message: 'Just released a new acoustic cover on YouTube! Link in bio. Let me know what you think! ❤️',
     // No post photo
-    timestamp: new Date(Date.now() - 1000 * 60 * 60 * 24).getTime(), // 1 day ago
+    timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 24, // 1 day before base
     likes: ['fan1', 'fan6', 'fan7', 'fan8'],
     comments: [
-      { id: 'comment2', postId: 'mockpost3', fanId: 'fan6', fanName: 'GuitarFan', text: 'Beautiful cover!', timestamp: Date.now() - 1000 * 60 * 60 * 5 },
-      { id: 'comment3', postId: 'mockpost3', fanId: 'fan1', fanName: 'MusicLover101', text: 'So soothing!', timestamp: Date.now() - 1000 * 60 * 30 }
+      { id: 'comment2', postId: 'mockpost3', fanId: 'fan6', fanName: 'GuitarFan', text: 'Beautiful cover!', timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 5 },
+      { id: 'comment3', postId: 'mockpost3', fanId: 'fan1', fanName: 'MusicLover101', text: 'So soothing!', timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 30 }
     ],
   },
   {
@@ -65,14 +67,26 @@ const mockPosts: Post[] = [
     artistProfilePictureUrl: 'https://placehold.co/100x100.png?text=GG',
     message: 'Throwback to our first ever gig! Look how young we were. Time flies! 😅 #TBT #BandMemories',
     photoDataUrl: 'https://placehold.co/600x400.png',
-    timestamp: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).getTime(), // 3 days ago
+    timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 24 * 3, // 3 days before base
     likes: ['fan2', 'fan9'],
     comments: [],
   },
 ];
 
-// Mock list of artist IDs the current fan is following for "Latest Updates" tab
 const MOCK_FOLLOWED_ARTIST_IDS = ['artistMock1', 'artistMock3'];
+
+// Small component to handle client-side rendering of "time ago"
+const PostTimestampDisplay = ({ timestamp }: { timestamp: number }) => {
+  const [timeAgo, setTimeAgo] = useState<string>('');
+
+  useEffect(() => {
+    setTimeAgo(formatDistanceToNow(new Date(timestamp), { addSuffix: true }));
+  }, [timestamp]);
+
+  if (!timeAgo) return null; // Or a placeholder like <span className="text-xs text-muted-foreground">&nbsp;</span>
+
+  return <p className="text-xs text-muted-foreground">{timeAgo}</p>;
+};
 
 
 export default function TuneSparkFeedPage() {
@@ -137,9 +151,7 @@ export default function TuneSparkFeedPage() {
             <Link href={`/artist/${post.artistId}`}>
               <p className="font-semibold text-foreground hover:underline cursor-pointer">{post.artistName}</p>
             </Link>
-            <p className="text-xs text-muted-foreground">
-              {formatDistanceToNow(new Date(post.timestamp), { addSuffix: true })}
-            </p>
+            <PostTimestampDisplay timestamp={post.timestamp} />
           </div>
         </div>
       </CardHeader>
@@ -257,4 +269,3 @@ export default function TuneSparkFeedPage() {
     </main>
   );
 }
-    

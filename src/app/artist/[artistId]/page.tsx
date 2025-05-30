@@ -12,7 +12,7 @@ import { TuneSparkLogo } from "@/components/icons/TuneSparkLogo";
 import type { Post, AppUser, Fan as FanType, ArtistProfile, StreamingPlatform as StreamingPlatformType, UserAccount } from "@/lib/types";
 import useLocalStorage from "@/hooks/use-local-storage";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardFooter } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardFooter, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ArtistInfo } from "@/components/fanlink/ArtistInfo";
 import { StreamingLinks } from "@/components/fanlink/StreamingLinks";
@@ -32,6 +32,19 @@ const getPlatformIcon = (platformName: string): ReactNode => {
   if (name.includes("apple") || name.includes("itunes")) return <Music className="w-6 h-6" />; // Placeholder
   if (name.includes("youtube")) return <svg viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6"><path d="M10,15L15.19,12L10,9V15M21.56,7.17C21.69,7.64 21.78,8.27 21.84,9.07C21.91,9.87 21.94,10.56 21.94,11.16L22,12C22,14.19 21.84,15.8 21.56,16.83C21.31,17.73 20.73,18.31 19.83,18.56C19.36,18.69 18.73,18.78 17.93,18.84C17.13,18.91 16.44,18.94 15.84,18.94L12,19C7.81,19 6.2,18.84 5.17,18.56C4.27,18.31 3.69,17.73 3.44,16.83C3.31,16.36 3.22,15.73 3.16,14.93C3.09,14.13 3.06,13.44 3.06,12.84L3,12C3,9.81 3.16,8.2 3.44,7.17C3.69,6.27 4.27,5.69 5.17,5.44C5.64,5.31 6.27,5.22 7.07,5.16C7.87,5.09 8.56,5.06 9.16,5.06L12,5C16.19,5 17.8,5.16 18.83,5.44C19.73,5.69 20.31,6.27 20.56,7.17Z"></path></svg>;
   return <ExternalLink className="w-6 h-6" />;
+};
+
+// Small component to handle client-side rendering of "time ago"
+const PostTimestampDisplay = ({ timestamp }: { timestamp: number }) => {
+  const [timeAgo, setTimeAgo] = useState<string>('');
+
+  useEffect(() => {
+    setTimeAgo(formatDistanceToNow(new Date(timestamp), { addSuffix: true }));
+  }, [timestamp]);
+
+  if (!timeAgo) return null; // Or a placeholder like <span className="text-xs text-muted-foreground">&nbsp;</span>
+
+  return <p className="text-xs text-muted-foreground">{timeAgo}</p>;
 };
 
 
@@ -64,6 +77,9 @@ export default function ArtistProfilePage() {
   }, [currentUser]);
 
   useEffect(() => {
+    // Only redirect if no user is logged in OR if trying to access another artist's page without being logged in as a fan (optional behavior)
+    // For now, if no user is logged in, redirect. Artists can view their own page via artist-admin redirect.
+    // Fans can view any artist page.
     if (isMounted && !currentUser) {
       router.push('/login');
     }
@@ -91,22 +107,21 @@ export default function ArtistProfilePage() {
 
     if (updatedFollowers.includes(fanId)) {
       updatedFollowers = updatedFollowers.filter(id => id !== fanId);
-      // Optional: Deduct points for unfollowing, or no change
       toast({ title: "Unfollowed", description: `You are no longer following ${artistProfile.name}.` });
     } else {
       updatedFollowers.push(fanId);
-      fanPointsUpdate = 15; // Award points for following
+      fanPointsUpdate = 15; 
       toast({ title: "Followed!", description: `You are now following ${artistProfile.name}. You earned ${fanPointsUpdate} points!` });
     }
     
     setArtistProfile({ ...artistProfile, followers: updatedFollowers });
 
     if (fanPointsUpdate > 0) {
-      setAllUsers(prevUsers => 
-        prevUsers.map(u => 
-          u.id === fanId && u.role === 'fan' ? { ...u, points: (u as FanType).points + fanPointsUpdate } : u
-        )
+      const updatedAllUsers = allUsers.map(u => 
+        u.id === fanId && u.role === 'fan' ? { ...u, points: (u as FanType).points + fanPointsUpdate } : u
       );
+      setAllUsers(updatedAllUsers);
+      
       if (currentUser && currentUser.id === fanId && currentUser.role === 'fan') {
         setCurrentUser(prev => prev ? ({...prev, points: (prev as FanType).points + fanPointsUpdate }) as AppUser : null);
       }
@@ -123,11 +138,11 @@ export default function ArtistProfilePage() {
       description: `You earned ${points} points for visiting ${platformName}.`,
     });
     
-    setAllUsers(prevUsers => 
-        prevUsers.map(u => 
-          u.id === fanUser.id && u.role === 'fan' ? { ...u, points: (u as FanType).points + points } : u
-        )
+    const updatedAllUsers = allUsers.map(u => 
+        u.id === fanUser.id && u.role === 'fan' ? { ...u, points: (u as FanType).points + points } : u
     );
+    setAllUsers(updatedAllUsers);
+
     if (currentUser && currentUser.id === fanUser.id && currentUser.role === 'fan') {
       setCurrentUser(prev => prev ? ({...prev, points: (prev as FanType).points + points }) as AppUser : null);
     }
@@ -139,12 +154,12 @@ export default function ArtistProfilePage() {
       name: link.name,
       url: link.url,
       icon: getPlatformIcon(link.name),
-      points: 10, // Default points for clicking a link
+      points: 10, 
     }));
   }, [artistProfile]);
 
   const leaderboardFans = useMemo(() => {
-    return allUsers.filter(u => u.role === 'fan').sort((a,b) => (b as FanType).points - (a as FanType).points) as FanType[];
+    return allUsers.filter(u => u.role === 'fan').sort((a,b) => (b as FanType).points - (a as FanType).points).slice(0,10) as FanType[];
   }, [allUsers]);
 
 
@@ -166,7 +181,7 @@ export default function ArtistProfilePage() {
                 <TuneSparkLogo />
             </Link>
             <div className="absolute top-4 right-0">
-                <Link href={currentUser?.role === 'artist' ? "/artist-admin" : "/login"} passHref>
+                <Link href={currentUser?.role === 'artist' && currentUser.id === artistId ? "/artist-admin" : "/login"} passHref>
                 <Button variant="ghost" size="icon" aria-label="Account Settings or Admin Panel">
                     <Settings className="w-6 h-6 text-muted-foreground hover:text-primary" />
                 </Button>
@@ -183,8 +198,12 @@ export default function ArtistProfilePage() {
       </main>
     );
   }
+  
+  // Link to settings or admin panel
+  // If the current user is an artist AND this is their own profile page, link to artist-admin.
+  // Otherwise, link to login (which also serves as account management/switch).
+  const settingsLinkPath = (currentUser?.role === 'artist' && currentUser.id === artistId) ? "/artist-admin" : "/login";
 
-  const settingsLink = currentUser?.role === 'artist' ? "/artist-admin" : "/login";
 
   return (
     <main className="flex flex-col items-center min-h-screen p-4 md:p-8 bg-background text-foreground font-sans">
@@ -194,7 +213,7 @@ export default function ArtistProfilePage() {
             <TuneSparkLogo />
           </Link>
           <div className="absolute top-4 right-0">
-            <Link href={settingsLink} passHref>
+            <Link href={settingsLinkPath} passHref>
               <Button variant="ghost" size="icon" aria-label="Account Settings or Admin Panel">
                 <Settings className="w-6 h-6 text-muted-foreground hover:text-primary" />
               </Button>
@@ -242,11 +261,8 @@ export default function ArtistProfilePage() {
                   </AvatarFallback>
                 </Avatar>
                 <div>
-                  {/* Artist name on their own profile posts is not a link */}
                   <p className="font-semibold text-foreground">{post.artistName}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {formatDistanceToNow(new Date(post.timestamp), { addSuffix: true })}
-                  </p>
+                  <PostTimestampDisplay timestamp={post.timestamp} />
                 </div>
               </div>
             </CardHeader>
@@ -289,5 +305,3 @@ export default function ArtistProfilePage() {
     </main>
   );
 }
-
-    
