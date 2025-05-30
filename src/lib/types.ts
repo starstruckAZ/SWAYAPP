@@ -4,6 +4,7 @@ export interface UserAccount {
   username: string;
   email: string;
   role: 'fan' | 'artist';
+  password?: string; // Insecure: For prototype only
 }
 
 export interface Fan extends UserAccount {

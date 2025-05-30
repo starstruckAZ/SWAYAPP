@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,7 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import useLocalStorage from '@/hooks/use-local-storage';
 import { TuneSparkLogo } from '@/components/icons/TuneSparkLogo';
-import { User, UserCog, LogIn, UserPlusIcon, Mail, AtSign } from 'lucide-react';
+import { User, UserCog, LogIn, UserPlusIcon, Mail, Lock } from 'lucide-react';
 import type { AppUser, Fan, Artist } from '@/lib/types';
 
 const USERS_KEY = "tunespark-users";
@@ -19,6 +19,7 @@ const CURRENT_USER_KEY = "tunespark-currentUser";
 
 export default function AccountPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { toast } = useToast();
   
   const [users, setUsers] = useLocalStorage<AppUser[]>(USERS_KEY, []);
@@ -26,10 +27,14 @@ export default function AccountPage() {
 
   const [loginUsername, setLoginUsername] = useState("");
   const [loginEmail, setLoginEmail] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+
   const [signupUsername, setSignupUsername] = useState("");
   const [signupEmail, setSignupEmail] = useState("");
+  const [signupPassword, setSignupPassword] = useState("");
+  const [signupConfirmPassword, setSignupConfirmPassword] = useState("");
   
-  const [activeTab, setActiveTab] = useState("login");
+  const [activeTab, setActiveTab] = useState(searchParams.get('tab') || "login");
   const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
@@ -44,37 +49,50 @@ export default function AccountPage() {
   }, [isMounted, currentUser, router]);
 
   const handleLogin = (role: 'fan' | 'artist') => {
-    if (!loginUsername.trim() || !loginEmail.trim()) {
-      toast({ title: "Missing Fields", description: "Please enter username and email.", variant: "destructive" });
+    if (!loginUsername.trim() || !loginEmail.trim() || !loginPassword.trim()) {
+      toast({ title: "Missing Fields", description: "Please enter username, email, and password.", variant: "destructive" });
       return;
     }
-    const foundUser = users.find(user => user.username === loginUsername.trim() && user.email === loginEmail.trim() && user.role === role);
+    const foundUser = users.find(user => 
+      user.username === loginUsername.trim() && 
+      user.email === loginEmail.trim() && 
+      user.role === role
+    );
+
     if (foundUser) {
-      setCurrentUser(foundUser);
-      toast({ title: "Login Successful", description: `Welcome back, ${foundUser.username}!` });
-      router.push(role === 'fan' ? '/' : '/artist-admin');
+      if (foundUser.password === loginPassword) {
+        setCurrentUser(foundUser);
+        toast({ title: "Login Successful", description: `Welcome back, ${foundUser.username}!` });
+        router.push(role === 'fan' ? '/' : '/artist-admin');
+      } else {
+        toast({ title: "Login Failed", description: "Invalid password.", variant: "destructive" });
+      }
     } else {
-      toast({ title: "Login Failed", description: "Invalid credentials or role.", variant: "destructive" });
+      toast({ title: "Login Failed", description: "Invalid username, email, or role.", variant: "destructive" });
     }
   };
 
   const handleSignup = (role: 'fan' | 'artist') => {
-    if (!signupUsername.trim() || !signupEmail.trim()) {
-      toast({ title: "Missing Fields", description: "Please enter username and email.", variant: "destructive" });
+    if (!signupUsername.trim() || !signupEmail.trim() || !signupPassword.trim() || !signupConfirmPassword.trim()) {
+      toast({ title: "Missing Fields", description: "Please fill in all fields.", variant: "destructive" });
+      return;
+    }
+    if (signupPassword !== signupConfirmPassword) {
+      toast({ title: "Signup Failed", description: "Passwords do not match.", variant: "destructive" });
       return;
     }
     if (users.some(user => user.username === signupUsername.trim())) {
       toast({ title: "Signup Failed", description: "Username already taken.", variant: "destructive" });
       return;
     }
-     if (users.some(user => user.email === signupEmail.trim() && user.role === role)) {
+    if (users.some(user => user.email === signupEmail.trim() && user.role === role)) {
       toast({ title: "Signup Failed", description: "Email already registered for this role.", variant: "destructive" });
       return;
     }
 
     const newUser: AppUser = role === 'fan' 
-      ? { id: `user_${Date.now()}`, username: signupUsername.trim(), email: signupEmail.trim(), role: 'fan', points: 0 }
-      : { id: `user_${Date.now()}`, username: signupUsername.trim(), email: signupEmail.trim(), role: 'artist' };
+      ? { id: `user_${Date.now()}`, username: signupUsername.trim(), email: signupEmail.trim(), role: 'fan', password: signupPassword.trim(), points: 0 }
+      : { id: `user_${Date.now()}`, username: signupUsername.trim(), email: signupEmail.trim(), role: 'artist', password: signupPassword.trim() };
     
     setUsers([...users, newUser]);
     setCurrentUser(newUser);
@@ -139,8 +157,22 @@ export default function AccountPage() {
                   className="py-6 text-base"
                 />
               </div>
+              <div className="space-y-2">
+                <Label htmlFor="loginPassword" className="text-lg flex items-center"><Lock className="mr-2 opacity-70" />Password</Label>
+                <Input 
+                  id="loginPassword" 
+                  type="password"
+                  placeholder="Enter your password" 
+                  value={loginPassword}
+                  onChange={(e) => setLoginPassword(e.target.value)}
+                  className="py-6 text-base"
+                />
+              </div>
             </CardContent>
             <CardFooter className="flex flex-col space-y-3">
+              <p className="text-xs text-muted-foreground text-center mb-2 px-4">
+                Note: For prototype purposes, passwords are not securely stored. Do not use real passwords.
+              </p>
               <Button onClick={() => handleLogin('fan')} className="w-full text-lg py-6">
                 <LogIn className="mr-2"/> Login as Fan
               </Button>
@@ -173,8 +205,33 @@ export default function AccountPage() {
                   className="py-6 text-base"
                 />
               </div>
+              <div className="space-y-2">
+                <Label htmlFor="signupPassword" className="text-lg flex items-center"><Lock className="mr-2 opacity-70" />Create Password</Label>
+                <Input 
+                  id="signupPassword" 
+                  type="password"
+                  placeholder="Create a password" 
+                  value={signupPassword}
+                  onChange={(e) => setSignupPassword(e.target.value)}
+                  className="py-6 text-base"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="signupConfirmPassword" className="text-lg flex items-center"><Lock className="mr-2 opacity-70" />Confirm Password</Label>
+                <Input 
+                  id="signupConfirmPassword" 
+                  type="password"
+                  placeholder="Confirm your password" 
+                  value={signupConfirmPassword}
+                  onChange={(e) => setSignupConfirmPassword(e.target.value)}
+                  className="py-6 text-base"
+                />
+              </div>
             </CardContent>
             <CardFooter className="flex flex-col space-y-3">
+              <p className="text-xs text-muted-foreground text-center mb-2 px-4">
+                 Note: For prototype purposes, passwords are not securely stored. Do not use real passwords.
+              </p>
               <Button onClick={() => handleSignup('fan')} className="w-full text-lg py-6">
                 <UserPlusIcon className="mr-2"/> Sign Up as Fan
               </Button>
