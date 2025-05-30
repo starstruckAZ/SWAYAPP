@@ -9,7 +9,7 @@ import { Settings, Heart, MessageCircle, UserCircle, List, BarChart3, Users } fr
 import { formatDistanceToNow } from 'date-fns';
 
 import { TuneSparkLogo } from "@/components/icons/TuneSparkLogo";
-import type { Post, AppUser, Fan as FanType } from "@/lib/types";
+import type { Post, AppUser, Fan as FanType, ArtistProfile } from "@/lib/types";
 import useLocalStorage from "@/hooks/use-local-storage";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardFooter } from "@/components/ui/card";
@@ -17,6 +17,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const CURRENT_USER_KEY = "tunespark-currentUser";
+const ARTIST_PROFILE_BASE_KEY = "tunespark-artistProfile"; // For fetching logged-in artist's own profile
 
 // Fixed base time for mock posts to ensure consistency
 const MOCK_BASE_TIMESTAMP = new Date('2024-07-29T12:00:00Z').getTime();
@@ -24,7 +25,7 @@ const MOCK_BASE_TIMESTAMP = new Date('2024-07-29T12:00:00Z').getTime();
 const mockPosts: Post[] = [
   {
     id: 'mockpost1',
-    artistId: 'artistMock1',
+    artistId: 'artistMock1', // Make sure these IDs exist if you want to click through
     artistName: 'The Groovy Group',
     artistProfilePictureUrl: 'https://placehold.co/100x100.png?text=GG',
     message: 'Excited to announce our new tour dates! Coming to a city near you. Check our website for details. 🎶🎸 #NewTour #LiveMusic',
@@ -50,7 +51,7 @@ const mockPosts: Post[] = [
     id: 'mockpost3',
     artistId: 'artistMock3',
     artistName: 'Acoustic Dreams',
-    // No artist profile pic
+    // No artist profile pic for this mock artist on the post itself
     message: 'Just released a new acoustic cover on YouTube! Link in bio. Let me know what you think! ❤️',
     // No post photo
     timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 24, // 1 day before base
@@ -83,7 +84,7 @@ const PostTimestampDisplay = ({ timestamp }: { timestamp: number }) => {
     setTimeAgo(formatDistanceToNow(new Date(timestamp), { addSuffix: true }));
   }, [timestamp]);
 
-  if (!timeAgo) return null; // Or a placeholder like <span className="text-xs text-muted-foreground">&nbsp;</span>
+  if (!timeAgo) return null; 
 
   return <p className="text-xs text-muted-foreground">{timeAgo}</p>;
 };
@@ -92,6 +93,12 @@ const PostTimestampDisplay = ({ timestamp }: { timestamp: number }) => {
 export default function TuneSparkFeedPage() {
   const router = useRouter();
   const [currentUser, setCurrentUser] = useLocalStorage<AppUser | null>(CURRENT_USER_KEY, null);
+  
+  const loggedInArtistProfileKey = useMemo(() => 
+    currentUser && currentUser.role === 'artist' ? `${ARTIST_PROFILE_BASE_KEY}-${currentUser.id}` : 'tunespark-dummy-profile-key-mainfeed',
+  [currentUser]);
+  const [loggedInArtistProfile, setLoggedInArtistProfile] = useLocalStorage<ArtistProfile | null>(loggedInArtistProfileKey, null);
+
   const [isMounted, setIsMounted] = useState(false);
   const [activeTab, setActiveTab] = useState("feed");
 
@@ -105,13 +112,13 @@ export default function TuneSparkFeedPage() {
     }
     return null;
   }, [currentUser]);
-
-  // Moved hooks and assignments before conditional return
+  
   const settingsLink = currentUser?.role === 'artist' ? "/artist-admin" : "/login";
   const sortedMockPosts = useMemo(() => [...mockPosts].sort((a,b) => b.timestamp - a.timestamp), []);
   
   const followedPosts = useMemo(() => {
-    if (fanUser) {
+    if (fanUser) { // Only relevant if a fan is logged in
+      // For a real app, fanUser.followedArtistIds would come from their profile
       return sortedMockPosts.filter(post => MOCK_FOLLOWED_ARTIST_IDS.includes(post.artistId));
     }
     return [];
@@ -123,7 +130,6 @@ export default function TuneSparkFeedPage() {
     }
   }, [isMounted, currentUser, router]);
 
-  // Conditional return is now AFTER all hooks have been declared
   if (!isMounted || !currentUser) {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen p-4 bg-background text-foreground">
@@ -184,31 +190,51 @@ export default function TuneSparkFeedPage() {
     </Card>
   );
 
+  const loggedInUserProfileLink = currentUser.role === 'artist' ? `/artist/${currentUser.id}` : '/';
+
   return (
     <main className="flex flex-col items-center min-h-screen p-4 md:p-8 bg-background text-foreground font-sans">
       <div className="w-full max-w-2xl mx-auto space-y-6">
-        <header className="text-center py-6 relative">
-          <div className="flex justify-center">
-            <TuneSparkLogo />
+        <header className="flex items-center justify-between py-6">
+          <div className="flex-1"> {/* Invisible div to help center logo if needed, or remove if logo is far left */}
+            <Link href="/">
+                <TuneSparkLogo />
+            </Link>
           </div>
-          <div className="absolute top-4 right-0">
+          
+          <div className="flex items-center space-x-2">
+            <Link href={loggedInUserProfileLink} passHref>
+              <Button variant="ghost" size="icon" aria-label="My Profile">
+                <Avatar className="w-8 h-8 border border-primary/50">
+                  <AvatarImage 
+                    src={currentUser.role === 'artist' ? loggedInArtistProfile?.profilePictureDataUrl : undefined} 
+                    alt={currentUser.username}
+                    data-ai-hint="user profile"
+                  />
+                  <AvatarFallback className="text-sm">
+                    {currentUser.username?.substring(0,1).toUpperCase() || <UserCircle size={18}/>}
+                  </AvatarFallback>
+                </Avatar>
+              </Button>
+            </Link>
             <Link href={settingsLink} passHref>
               <Button variant="ghost" size="icon" aria-label="Account Settings or Admin Panel">
                 <Settings className="w-6 h-6 text-muted-foreground hover:text-primary" />
               </Button>
             </Link>
           </div>
-          {fanUser && (
-            <p className="text-md text-muted-foreground mt-2">
-              Welcome, <span className="font-semibold text-primary">{fanUser.username}</span>!
-            </p>
-          )}
-           {currentUser?.role === 'artist' && (
-            <p className="text-md text-muted-foreground mt-2">
-              Viewing as <span className="font-semibold text-primary">{currentUser.username}</span> (Artist)
-            </p>
-          )}
         </header>
+
+        {fanUser && (
+          <p className="text-md text-center text-muted-foreground -mt-4 mb-2">
+            Welcome, <span className="font-semibold text-primary">{fanUser.username}</span>!
+          </p>
+        )}
+        {currentUser?.role === 'artist' && (
+          <p className="text-md text-center text-muted-foreground -mt-4 mb-2">
+            Viewing as <span className="font-semibold text-primary">{currentUser.username}</span> (Artist)
+          </p>
+        )}
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="grid w-full grid-cols-3 mb-6">

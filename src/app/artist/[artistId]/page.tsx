@@ -42,7 +42,7 @@ const PostTimestampDisplay = ({ timestamp }: { timestamp: number }) => {
     setTimeAgo(formatDistanceToNow(new Date(timestamp), { addSuffix: true }));
   }, [timestamp]);
 
-  if (!timeAgo) return null; // Or a placeholder like <span className="text-xs text-muted-foreground">&nbsp;</span>
+  if (!timeAgo) return null; 
 
   return <p className="text-xs text-muted-foreground">{timeAgo}</p>;
 };
@@ -59,6 +59,12 @@ export default function ArtistProfilePage() {
   
   const artistProfileKey = useMemo(() => artistId ? `${ARTIST_PROFILE_BASE_KEY}-${artistId}` : null, [artistId]);
   const artistPostsKey = useMemo(() => artistId ? `${ARTIST_POSTS_BASE_KEY}-${artistId}` : null, [artistId]);
+  
+  const loggedInArtistProfileForAvatarKey = useMemo(() => 
+    currentUser && currentUser.role === 'artist' ? `${ARTIST_PROFILE_BASE_KEY}-${currentUser.id}` : 'tunespark-dummy-profile-key-artistpage',
+  [currentUser]);
+  const [loggedInArtistProfileForAvatar, setLoggedInArtistProfileForAvatar] = useLocalStorage<ArtistProfile | null>(loggedInArtistProfileForAvatarKey, null);
+
 
   const [artistProfile, setArtistProfile] = useLocalStorage<ArtistProfile | null>(artistProfileKey || "dummy-profile", null);
   const [artistPosts, setArtistPosts] = useLocalStorage<Post[]>(artistPostsKey || "dummy-posts", []);
@@ -77,9 +83,6 @@ export default function ArtistProfilePage() {
   }, [currentUser]);
 
   useEffect(() => {
-    // Only redirect if no user is logged in OR if trying to access another artist's page without being logged in as a fan (optional behavior)
-    // For now, if no user is logged in, redirect. Artists can view their own page via artist-admin redirect.
-    // Fans can view any artist page.
     if (isMounted && !currentUser) {
       router.push('/login');
     }
@@ -163,7 +166,7 @@ export default function ArtistProfilePage() {
   }, [allUsers]);
 
 
-  if (!isMounted) {
+  if (!isMounted || !currentUser) { // currentUser check added for initial load
     return (
       <div className="flex flex-col items-center justify-center min-h-screen p-4 bg-background text-foreground">
         <TuneSparkLogo />
@@ -176,11 +179,29 @@ export default function ArtistProfilePage() {
     return (
        <main className="flex flex-col items-center min-h-screen p-4 md:p-8 bg-background text-foreground font-sans">
         <div className="w-full max-w-2xl mx-auto space-y-8">
-          <header className="text-center py-6 relative">
-            <Link href="/">
-                <TuneSparkLogo />
-            </Link>
-            <div className="absolute top-4 right-0">
+          <header className="flex items-center justify-between py-6">
+            <div className="flex-1">
+                <Link href="/">
+                    <TuneSparkLogo />
+                </Link>
+            </div>
+            <div className="flex items-center space-x-2">
+                {currentUser && (
+                    <Link href={currentUser.role === 'artist' ? `/artist/${currentUser.id}` : '/'} passHref>
+                        <Button variant="ghost" size="icon" aria-label="My Profile">
+                            <Avatar className="w-8 h-8 border border-primary/50">
+                            <AvatarImage 
+                                src={currentUser.role === 'artist' ? loggedInArtistProfileForAvatar?.profilePictureDataUrl : undefined} 
+                                alt={currentUser.username}
+                                data-ai-hint="user profile"
+                            />
+                            <AvatarFallback className="text-sm">
+                                {currentUser.username?.substring(0,1).toUpperCase() || <UserCircle size={18}/>}
+                            </AvatarFallback>
+                            </Avatar>
+                        </Button>
+                    </Link>
+                )}
                 <Link href={currentUser?.role === 'artist' && currentUser.id === artistId ? "/artist-admin" : "/login"} passHref>
                 <Button variant="ghost" size="icon" aria-label="Account Settings or Admin Panel">
                     <Settings className="w-6 h-6 text-muted-foreground hover:text-primary" />
@@ -199,20 +220,33 @@ export default function ArtistProfilePage() {
     );
   }
   
-  // Link to settings or admin panel
-  // If the current user is an artist AND this is their own profile page, link to artist-admin.
-  // Otherwise, link to login (which also serves as account management/switch).
   const settingsLinkPath = (currentUser?.role === 'artist' && currentUser.id === artistId) ? "/artist-admin" : "/login";
-
+  const loggedInUserProfileLink = currentUser.role === 'artist' ? `/artist/${currentUser.id}` : '/';
 
   return (
     <main className="flex flex-col items-center min-h-screen p-4 md:p-8 bg-background text-foreground font-sans">
       <div className="w-full max-w-2xl mx-auto space-y-8">
-        <header className="text-center py-6 relative">
-          <Link href="/">
-            <TuneSparkLogo />
-          </Link>
-          <div className="absolute top-4 right-0">
+        <header className="flex items-center justify-between py-6">
+            <div className="flex-1">
+                <Link href="/">
+                    <TuneSparkLogo />
+                </Link>
+            </div>
+          <div className="flex items-center space-x-2">
+             <Link href={loggedInUserProfileLink} passHref>
+              <Button variant="ghost" size="icon" aria-label="My Profile">
+                <Avatar className="w-8 h-8 border border-primary/50">
+                  <AvatarImage 
+                    src={currentUser.role === 'artist' ? loggedInArtistProfileForAvatar?.profilePictureDataUrl : undefined} 
+                    alt={currentUser.username}
+                    data-ai-hint="user profile"
+                  />
+                  <AvatarFallback className="text-sm">
+                    {currentUser.username?.substring(0,1).toUpperCase() || <UserCircle size={18}/>}
+                  </AvatarFallback>
+                </Avatar>
+              </Button>
+            </Link>
             <Link href={settingsLinkPath} passHref>
               <Button variant="ghost" size="icon" aria-label="Account Settings or Admin Panel">
                 <Settings className="w-6 h-6 text-muted-foreground hover:text-primary" />
