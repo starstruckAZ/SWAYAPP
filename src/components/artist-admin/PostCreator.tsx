@@ -11,16 +11,20 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import useLocalStorage from '@/hooks/use-local-storage';
-import type { Post } from '@/lib/types';
-import { Send, ImagePlus, Loader2 } from 'lucide-react';
+import type { Post, ArtCategory } from '@/lib/types';
+import { ART_CATEGORIES } from '@/lib/types';
+import { Send, ImagePlus, Loader2, Tag, Layers } from 'lucide-react';
 
 const postSchema = z.object({
   message: z.string().min(1, "Message cannot be empty.").max(500, "Message is too long."),
-  photo: z.any().optional() // Changed from z.instanceof(FileList)
+  photo: z.any().optional()
     .refine(files => !files || files.length === 0 || (files?.[0]?.type.startsWith("image/")), "Only image files are allowed.")
     .refine(files => !files || files.length === 0 || (files?.[0]?.size <= 2 * 1024 * 1024), "Photo must be less than 2MB."),
+  hashtags: z.string().optional(),
+  categories: z.array(z.string()).optional(),
 });
 
 type PostFormData = z.infer<typeof postSchema>;
@@ -43,10 +47,13 @@ export function PostCreator({ currentArtistId, currentArtistName, currentArtistP
     defaultValues: {
       message: "",
       photo: undefined,
+      hashtags: "",
+      categories: [],
     }
   });
 
   const photoFile = watch("photo");
+  const selectedCategories = watch("categories") || [];
 
   useEffect(() => {
     if (photoFile && photoFile.length > 0) {
@@ -75,6 +82,24 @@ export function PostCreator({ currentArtistId, currentArtistName, currentArtistP
     }
   };
 
+  const handleCategoryChange = (category: ArtCategory) => {
+    const currentCategories = selectedCategories;
+    const newCategories = currentCategories.includes(category)
+      ? currentCategories.filter(c => c !== category)
+      : [...currentCategories, category];
+    setValue("categories", newCategories, { shouldValidate: true });
+  };
+
+  const parseHashtags = (tagsString?: string): string[] => {
+    if (!tagsString) return [];
+    return tagsString
+      .split(/\s+/)
+      .map(tag => tag.trim())
+      .filter(tag => tag.length > 0)
+      .map(tag => (tag.startsWith('#') ? tag : `#${tag}`))
+      .filter((tag, index, self) => self.indexOf(tag) === index); // Remove duplicates
+  };
+
   const onSubmit: SubmitHandler<PostFormData> = async (data) => {
     setIsSubmitting(true);
     let photoDataUrl: string | undefined = undefined;
@@ -89,6 +114,8 @@ export function PostCreator({ currentArtistId, currentArtistName, currentArtistP
       });
     }
 
+    const finalHashtags = parseHashtags(data.hashtags);
+
     const newPost: Post = {
       id: `post_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
       artistId: currentArtistId,
@@ -99,9 +126,11 @@ export function PostCreator({ currentArtistId, currentArtistName, currentArtistP
       timestamp: Date.now(),
       likes: [],
       comments: [],
+      hashtags: finalHashtags,
+      categories: data.categories as ArtCategory[],
     };
 
-    setStoredPosts(prevPosts => [newPost, ...prevPosts]);
+    setStoredPosts(prevPosts => [newPost, ...prevPosts].sort((a, b) => b.timestamp - a.timestamp));
     toast({
       title: "Post Created!",
       description: "Your new post has been shared.",
@@ -130,7 +159,7 @@ export function PostCreator({ currentArtistId, currentArtistName, currentArtistP
       </div>
 
       <div>
-        <Label htmlFor="postPhoto" className="text-lg">Add Photo (Optional)</Label>
+        <Label htmlFor="postPhoto" className="text-lg flex items-center"><ImagePlus className="mr-2 opacity-70" />Add Photo (Optional)</Label>
         <Input
           id="postPhoto"
           type="file"
@@ -145,6 +174,36 @@ export function PostCreator({ currentArtistId, currentArtistName, currentArtistP
             <Image src={photoPreview} alt="Photo preview" width={150} height={150} className="rounded-md object-cover border shadow-md" data-ai-hint="post content image"/>
           </div>
         )}
+      </div>
+
+      <div>
+        <Label htmlFor="postHashtags" className="text-lg flex items-center"><Tag className="mr-2 opacity-70"/>Hashtags (Optional)</Label>
+        <Input
+          id="postHashtags"
+          {...register("hashtags")}
+          placeholder="e.g. #livemusic #newalbum #art"
+          className="mt-1"
+        />
+        {errors.hashtags && <p className="text-destructive text-sm mt-1">{errors.hashtags.message}</p>}
+      </div>
+
+      <div>
+        <Label className="text-lg flex items-center"><Layers className="mr-2 opacity-70"/>Categories (Optional)</Label>
+        <div className="mt-2 space-y-2 grid grid-cols-2 sm:grid-cols-3 gap-2">
+          {ART_CATEGORIES.map(category => (
+            <div key={category} className="flex items-center space-x-2 p-2 border rounded-md bg-card-foreground/5 hover:bg-card-foreground/10">
+              <Checkbox
+                id={`category-${category}`}
+                checked={selectedCategories.includes(category)}
+                onCheckedChange={() => handleCategoryChange(category)}
+              />
+              <Label htmlFor={`category-${category}`} className="font-normal text-sm cursor-pointer">
+                {category}
+              </Label>
+            </div>
+          ))}
+        </div>
+        {errors.categories && <p className="text-destructive text-sm mt-1">{errors.categories.message}</p>}
       </div>
       
       <Button type="submit" className="w-full text-lg py-3" disabled={isSubmitting}>

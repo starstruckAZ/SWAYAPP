@@ -5,11 +5,11 @@ import React, { useState, useEffect, useMemo, ReactNode } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter, useParams } from "next/navigation";
-import { Settings, Heart, MessageCircle, UserCircle, ExternalLink, Music, Home, PlusSquare } from "lucide-react";
+import { Settings, Heart, MessageCircle, UserCircle, ExternalLink, Music, Home, PlusSquare, Tag, Layers } from "lucide-react";
 import { formatDistanceToNow } from 'date-fns';
 
 import { SwayLogo } from "@/components/icons/SwayLogo";
-import type { Post, AppUser, Fan as FanType, ArtistProfile, StreamingPlatform as StreamingPlatformType, UserAccount } from "@/lib/types";
+import type { Post, AppUser, Fan as FanType, ArtistProfile, StreamingPlatform as StreamingPlatformType, UserAccount, ArtCategory } from "@/lib/types";
 import useLocalStorage from "@/hooks/use-local-storage";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardFooter, CardTitle } from "@/components/ui/card";
@@ -19,6 +19,7 @@ import { StreamingLinks } from "@/components/fanlink/StreamingLinks";
 import { Leaderboard } from "@/components/fanlink/Leaderboard";
 import { SpotifyIcon } from '@/components/icons/SpotifyIcon'; 
 import { useToast } from "@/hooks/use-toast";
+import { Badge } from "@/components/ui/badge";
 
 const CURRENT_USER_KEY = "sway-currentUser";
 const ALL_USERS_KEY = "sway-users";
@@ -335,6 +336,26 @@ export default function ArtistProfilePage() {
                     data-ai-hint="post image content social"
                     sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 600px"
                   />
+                </div>
+              )}
+              {((post.categories && post.categories.length > 0) || (post.hashtags && post.hashtags.length > 0)) && (
+                <div className="my-3 space-y-2">
+                  {post.categories && post.categories.length > 0 && (
+                    <div className="flex flex-wrap gap-2 items-center">
+                      <Layers className="w-4 h-4 text-muted-foreground" />
+                      {post.categories.map(category => (
+                        <Badge key={category} variant="secondary" className="text-xs">{category}</Badge>
+                      ))}
+                    </div>
+                  )}
+                  {post.hashtags && post.hashtags.length > 0 && (
+                    <div className="flex flex-wrap gap-2 items-center">
+                      <Tag className="w-4 h-4 text-muted-foreground" />
+                      {post.hashtags.map(tag => (
+                        <Badge key={tag} variant="outline" className="text-xs">{tag}</Badge>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
             </CardContent>

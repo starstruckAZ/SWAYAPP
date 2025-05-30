@@ -5,19 +5,20 @@ import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Settings, Heart, MessageCircle, UserCircle, List, BarChart3, Users, Home, PlusSquare } from "lucide-react";
+import { Settings, Heart, MessageCircle, UserCircle, List, BarChart3, Users, Home, PlusSquare, Tag, Layers } from "lucide-react";
 import { formatDistanceToNow } from 'date-fns';
 
 import { SwayLogo } from "@/components/icons/SwayLogo";
-import type { Post, AppUser, Fan as FanType, ArtistProfile } from "@/lib/types";
+import type { Post, AppUser, Fan as FanType, ArtistProfile, ArtCategory } from "@/lib/types";
 import useLocalStorage from "@/hooks/use-local-storage";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardFooter } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
 
 const CURRENT_USER_KEY = "sway-currentUser";
-const ARTIST_PROFILE_BASE_KEY = "sway-artistProfile"; // Used for fetching logged-in artist's avatar
+const ARTIST_PROFILE_BASE_KEY = "sway-artistProfile"; 
 
 const MOCK_BASE_TIMESTAMP = new Date('2024-07-29T12:00:00Z').getTime();
 
@@ -34,6 +35,8 @@ const mockPosts: Post[] = [
     comments: [
       { id: 'comment1', postId: 'mockpost1', fanId: 'fan1', fanName: 'MusicLover101', text: 'Can\'t wait! 🎉', timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 10 }
     ],
+    hashtags: ["#NewTour", "#LiveMusic", "#Groovy"],
+    categories: ["Music", "Performance Art"],
   },
   {
     id: 'mockpost2',
@@ -45,6 +48,8 @@ const mockPosts: Post[] = [
     timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 3, 
     likes: ['fan4', 'fan5'],
     comments: [],
+    hashtags: ["#StudioLife", "#NewMusic", "#Synthwave"],
+    categories: ["Music", "Digital Art"],
   },
   {
     id: 'mockpost3',
@@ -57,6 +62,8 @@ const mockPosts: Post[] = [
       { id: 'comment2', postId: 'mockpost3', fanId: 'fan6', fanName: 'GuitarFan', text: 'Beautiful cover!', timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 5 },
       { id: 'comment3', postId: 'mockpost3', fanId: 'fan1', fanName: 'MusicLover101', text: 'So soothing!', timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 30 }
     ],
+    hashtags: ["#AcousticCover", "#YouTubeMusic"],
+    categories: ["Music", "Video"],
   },
   {
     id: 'mockpost4',
@@ -68,6 +75,8 @@ const mockPosts: Post[] = [
     timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 24 * 3, 
     likes: ['fan2', 'fan9'],
     comments: [],
+    hashtags: ["#TBT", "#BandMemories"],
+    categories: ["Music", "Photography"],
   },
 ];
 
@@ -82,7 +91,7 @@ const PostTimestampDisplay = ({ timestamp }: { timestamp: number }) => {
     setTimeAgo(formatDistanceToNow(new Date(timestamp), { addSuffix: true }));
   }, [timestamp]);
 
-  if (!timeAgo) return null; // Or a placeholder like '...'
+  if (!timeAgo) return null; 
 
   return <p className="text-xs text-muted-foreground">{timeAgo}</p>;
 };
@@ -100,14 +109,13 @@ export default function SwayFeedPage() {
   const [isMounted, setIsMounted] = useState(false);
   const [activeTab, setActiveTab] = useState("feed");
   
-  // All hooks must be called before any conditional returns.
   const settingsLink = currentUser?.role === 'artist' ? "/artist-admin" : "/login";
   const loggedInUserProfileLink = currentUser?.role === 'artist' ? `/artist/${currentUser.id}` : '/';
 
   const sortedMockPosts = useMemo(() => {
       return [...mockPosts].sort((a,b) => b.timestamp - a.timestamp)
     }, 
-  []); // Removed mockPosts from dependency array as it's constant
+  []); 
   
   const fanUser = useMemo(() => {
     if (currentUser && currentUser.role === 'fan') {
@@ -118,6 +126,8 @@ export default function SwayFeedPage() {
   
   const followedPosts = useMemo(() => {
     if (fanUser) { 
+      // In a real app, we'd fetch the user's actual followed artists
+      // For now, we use a mock list of IDs
       return sortedMockPosts.filter(post => MOCK_FOLLOWED_ARTIST_IDS.includes(post.artistId));
     }
     return [];
@@ -177,6 +187,26 @@ export default function SwayFeedPage() {
               data-ai-hint="post image social"
               sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 600px"
             />
+          </div>
+        )}
+        {((post.categories && post.categories.length > 0) || (post.hashtags && post.hashtags.length > 0)) && (
+          <div className="my-3 space-y-2">
+            {post.categories && post.categories.length > 0 && (
+              <div className="flex flex-wrap gap-2 items-center">
+                <Layers className="w-4 h-4 text-muted-foreground" />
+                {post.categories.map(category => (
+                  <Badge key={category} variant="secondary" className="text-xs">{category}</Badge>
+                ))}
+              </div>
+            )}
+            {post.hashtags && post.hashtags.length > 0 && (
+              <div className="flex flex-wrap gap-2 items-center">
+                <Tag className="w-4 h-4 text-muted-foreground" />
+                {post.hashtags.map(tag => (
+                  <Badge key={tag} variant="outline" className="text-xs">{tag}</Badge>
+                ))}
+              </div>
+            )}
           </div>
         )}
       </CardContent>
@@ -310,3 +340,4 @@ export default function SwayFeedPage() {
     </main>
   );
 }
+

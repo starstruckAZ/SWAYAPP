@@ -48,6 +48,24 @@ export interface Comment {
   timestamp: number;
 }
 
+export const ART_CATEGORIES = [
+  "Music", 
+  "Painting", 
+  "Video", 
+  "Photography", 
+  "Comedy", 
+  "Erotic Art", 
+  "Digital Art", 
+  "Performance Art",
+  "Writing", 
+  "Crafts",
+  "Dance",
+  "Sculpture",
+  "Other"
+] as const;
+
+export type ArtCategory = typeof ART_CATEGORIES[number];
+
 export interface Post {
   id: string;
   artistId: string; // Links to UserAccount id
@@ -58,4 +76,7 @@ export interface Post {
   timestamp: number;
   likes: string[]; // Array of fan UserAccount ids who liked the post
   comments: Comment[];
+  hashtags?: string[];
+  categories?: ArtCategory[];
 }
+
