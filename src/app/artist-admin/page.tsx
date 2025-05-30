@@ -15,11 +15,13 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { useToast } from "@/hooks/use-toast";
 import useLocalStorage from '@/hooks/use-local-storage';
 import type { ArtistProfile } from '@/lib/types';
-import { PostCreator } from '@/components/artist-admin/PostCreator'; // Added
+import { PostCreator } from '@/components/artist-admin/PostCreator';
 import { Trash2, PlusCircle, User, Link as LinkIcon, Save, Home, MessageSquarePlus } from 'lucide-react';
+import { TuneSparkLogo } from '@/components/icons/TuneSparkLogo';
 
-const ARTIST_PROFILE_KEY = "fanlinkhub-artistProfile";
-const ARTIST_POSTS_KEY = "fanlinkhub-artistPosts"; // Added for posts
+
+const ARTIST_PROFILE_KEY = "tunespark-artistProfile";
+const ARTIST_POSTS_KEY = "tunespark-artistPosts";
 
 const linkSchema = z.object({
   id: z.string(),
@@ -139,7 +141,10 @@ export default function ArtistAdminPage() {
       <main className="flex flex-col items-center min-h-screen p-4 md:p-8 bg-background text-foreground font-sans">
         <div className="w-full max-w-2xl mx-auto space-y-8">
           <header className="text-center py-6">
-            <h1 className="text-4xl font-extrabold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-primary to-accent">
+             <div className="flex justify-center mb-4">
+                <TuneSparkLogo />
+              </div>
+            <h1 className="text-3xl font-bold tracking-tight text-primary">
               Artist Admin Panel
             </h1>
           </header>
@@ -156,12 +161,15 @@ export default function ArtistAdminPage() {
     <main className="flex flex-col items-center min-h-screen p-4 md:p-8 bg-background text-foreground font-sans">
       <div className="w-full max-w-2xl mx-auto space-y-8">
         <header className="text-center py-6">
-          <h1 className="text-4xl font-extrabold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-primary to-accent">
+           <div className="flex justify-center mb-4">
+             <TuneSparkLogo />
+           </div>
+          <h1 className="text-3xl font-bold tracking-tight text-primary">
             Artist Admin Panel
           </h1>
            <Button variant="outline" onClick={() => router.push('/')} className="mt-4">
             <Home className="mr-2" />
-            Back to FanLink Hub
+            Back to TuneSpark
           </Button>
         </header>
 
@@ -169,7 +177,7 @@ export default function ArtistAdminPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center"><User className="mr-2 text-primary" /> Artist Details</CardTitle>
-              <CardDescription>Manage your public artist name and profile picture.</CardDescription>
+              <CardDescription>Manage your public artist name and profile picture for TuneSpark.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
@@ -255,11 +263,10 @@ export default function ArtistAdminPage() {
           </Button>
         </form>
 
-        {/* Artist Post Creation Section */}
         <Card>
             <CardHeader>
                 <CardTitle className="flex items-center"><MessageSquarePlus className="mr-2 text-primary" /> Create New Post</CardTitle>
-                <CardDescription>Share a message and an optional photo with your fans.</CardDescription>
+                <CardDescription>Share a message and an optional photo with your fans on TuneSpark.</CardDescription>
             </CardHeader>
             <CardContent>
                 <PostCreator 
@@ -270,9 +277,8 @@ export default function ArtistAdminPage() {
             </CardContent>
         </Card>
 
-
          <footer className="text-center py-8 text-muted-foreground">
-          <p>&copy; {new Date().getFullYear()} FanLink Hub. Manage your presence.</p>
+          <p>&copy; {new Date().getFullYear()} TuneSpark. Manage your presence.</p>
         </footer>
       </div>
     </main>

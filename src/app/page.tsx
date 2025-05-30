@@ -4,12 +4,13 @@
 import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Apple, Youtube, Settings, Music2, Link as LinkIconLucide, Heart, MessageCircle, Share2, UserCircle } from "lucide-react";
+import { Apple, Youtube, Settings, Music2, Link as LinkIconLucide, Heart, MessageCircle, UserCircle } from "lucide-react";
 import { formatDistanceToNow } from 'date-fns';
 import { ArtistInfo } from "@/components/fanlink/ArtistInfo";
 import { StreamingLinks } from "@/components/fanlink/StreamingLinks";
 import { Leaderboard } from "@/components/fanlink/Leaderboard";
 import { SpotifyIcon } from "@/components/icons/SpotifyIcon";
+import { TuneSparkLogo } from "@/components/icons/TuneSparkLogo"; // Added TuneSparkLogo
 import type { Fan, StreamingPlatform, ArtistProfile, Post } from "@/lib/types";
 import useLocalStorage from "@/hooks/use-local-storage";
 import { useToast } from "@/hooks/use-toast";
@@ -28,13 +29,13 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
-const DEFAULT_ARTIST_NAME = "DJ SparkleMotion";
-const CURRENT_FAN_ID_KEY = "fanlinkhub-currentFanId";
-const FAN_POINTS_KEY = "fanlinkhub-fanPoints";
-const LEADERBOARD_KEY = "fanlinkhub-leaderboard";
-const FAN_NAME_KEY = "fanlinkhub-fanName";
-const ARTIST_PROFILE_KEY = "fanlinkhub-artistProfile";
-const ARTIST_POSTS_KEY = "fanlinkhub-artistPosts";
+const DEFAULT_ARTIST_NAME = "Your Favorite Artist"; // Updated default
+const CURRENT_FAN_ID_KEY = "tunespark-currentFanId";
+const FAN_POINTS_KEY = "tunespark-fanPoints";
+const LEADERBOARD_KEY = "tunespark-leaderboard";
+const FAN_NAME_KEY = "tunespark-fanName";
+const ARTIST_PROFILE_KEY = "tunespark-artistProfile";
+const ARTIST_POSTS_KEY = "tunespark-artistPosts";
 
 const getPlatformIcon = (platformName: string): React.ReactNode => {
   const lowerCaseName = platformName.toLowerCase();
@@ -50,11 +51,12 @@ const getPlatformIcon = (platformName: string): React.ReactNode => {
   if (lowerCaseName.includes("soundcloud")) {
     return <Music2 className="w-7 h-7" />;
   }
+  // Add more platform checks here if needed
   return <LinkIconLucide className="w-7 h-7" />;
 };
 
 
-export default function FanLinkHubPage() {
+export default function TuneSparkPage() {
   const [currentFanId, setCurrentFanId] = useLocalStorage<string | null>(CURRENT_FAN_ID_KEY, null);
   const [fanName, setFanName] = useLocalStorage<string | null>(FAN_NAME_KEY, null);
   const [fanPoints, setFanPoints] = useLocalStorage<number>(FAN_POINTS_KEY, 0);
@@ -144,7 +146,7 @@ export default function FanLinkHubPage() {
         name: link.name,
         url: link.url,
         icon: getPlatformIcon(link.name),
-        points: 5, 
+        points: 5, // Standard points for custom links
       }));
     }
     return defaultPlatforms;
@@ -168,9 +170,9 @@ export default function FanLinkHubPage() {
     <main className="flex flex-col items-center min-h-screen p-4 md:p-8 bg-background text-foreground font-sans">
       <div className="w-full max-w-2xl mx-auto space-y-8">
         <header className="text-center py-6 relative">
-          <h1 className="text-5xl font-extrabold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-primary to-accent">
-            FanLink Hub
-          </h1>
+          <div className="flex justify-center">
+            <TuneSparkLogo />
+          </div>
           <div className="absolute top-4 right-0">
             <Link href="/artist-admin" passHref>
               <Button variant="ghost" size="icon" aria-label="Artist Admin Settings">
@@ -194,7 +196,7 @@ export default function FanLinkHubPage() {
               <CardTitle className="text-2xl">Artist Updates</CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
-              {artistPosts.sort((a,b) => b.timestamp - a.timestamp).map(post => ( // Sort posts by newest first
+              {artistPosts.sort((a,b) => b.timestamp - a.timestamp).map(post => (
                 <Card key={post.id} className="bg-card-foreground/5 p-4 rounded-lg shadow-md">
                   <CardHeader className="p-0 mb-3">
                     <div className="flex items-center space-x-3">
@@ -229,9 +231,6 @@ export default function FanLinkHubPage() {
                             <MessageCircle className="w-5 h-5 group-hover:fill-blue-500" /> <span>{post.comments.length}</span>
                         </Button>
                      </div>
-                     {/* <Button variant="ghost" size="sm" className="flex items-center space-x-1 group hover:text-primary">
-                        <Share2 className="w-5 h-5"/> <span>Share</span>
-                     </Button> */}
                   </CardFooter>
                 </Card>
               ))}
@@ -242,14 +241,14 @@ export default function FanLinkHubPage() {
         <Leaderboard fans={leaderboard} currentFanId={currentFanId} />
         
         <footer className="text-center py-8 text-muted-foreground">
-          <p>&copy; {new Date().getFullYear()} {displayedArtistName}. All rights reserved.</p>
+          <p>&copy; {new Date().getFullYear()} {displayedArtistName} on TuneSpark. All rights reserved.</p>
         </footer>
       </div>
 
       <AlertDialog open={isNameModalOpen} onOpenChange={setIsNameModalOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Welcome to FanLink Hub!</AlertDialogTitle>
+            <AlertDialogTitle>Welcome to TuneSpark!</AlertDialogTitle>
             <AlertDialogDescription>
               Please enter your name to appear on the leaderboard and track your points.
             </AlertDialogDescription>

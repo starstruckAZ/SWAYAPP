@@ -1,15 +1,16 @@
+
 import type {Metadata} from 'next';
 import { GeistSans } from 'geist/font/sans';
 import { GeistMono } from 'geist/font/mono';
 import './globals.css';
-import { Toaster } from "@/components/ui/toaster"; // Added Toaster
+import { Toaster } from "@/components/ui/toaster";
 
-const geistSans = GeistSans; // Corrected direct import
-const geistMono = GeistMono; // Corrected direct import
+const geistSans = GeistSans;
+const geistMono = GeistMono;
 
 export const metadata: Metadata = {
-  title: 'FanLink Hub',
-  description: 'Connect with your favorite artist and earn points!',
+  title: 'TuneSpark',
+  description: 'TuneSpark: Connect with your favorite artists, earn points, and get exclusive content.',
 };
 
 export default function RootLayout({
