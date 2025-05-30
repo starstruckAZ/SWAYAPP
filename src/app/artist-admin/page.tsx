@@ -16,9 +16,7 @@ import { useToast } from "@/hooks/use-toast";
 import useLocalStorage from '@/hooks/use-local-storage';
 import type { ArtistProfile } from '@/lib/types';
 import { PostCreator } from '@/components/artist-admin/PostCreator';
-import { AIPostIdeaGenerator } from '@/components/fanlink/AIPostIdeaGenerator';
-import { AIContentCreator } from '@/components/fanlink/AIContentCreator';
-import { Trash2, PlusCircle, User, Link as LinkIcon, Save, Home, MessageSquarePlus, Wand2, FileText } from 'lucide-react';
+import { Trash2, PlusCircle, User, Link as LinkIcon, Save, Home, MessageSquarePlus } from 'lucide-react';
 import { TuneSparkLogo } from '@/components/icons/TuneSparkLogo';
 
 
@@ -283,32 +281,7 @@ export default function ArtistAdminPage() {
                 />
             </CardContent>
         </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center"><Wand2 className="mr-2 text-primary" /> AI Post Idea Generator</CardTitle>
-            <CardDescription>Get creative social media post ideas based on lyrics, a photo, and fan engagement context.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <AIPostIdeaGenerator 
-              artistName={currentArtistName || "Artist"}
-              fanEngagementPoints={100} // Default value for admin context
-            />
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center"><FileText className="mr-2 text-primary" /> AI Content Creator</CardTitle>
-            <CardDescription>Generate content based on lyrics and an uploaded photo.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <AIContentCreator 
-              artistName={currentArtistName || "Artist"}
-            />
-          </CardContent>
-        </Card>
-
+        
          <footer className="text-center py-8 text-muted-foreground">
           <p>&copy; {new Date().getFullYear()} TuneSpark. Manage your presence.</p>
         </footer>
