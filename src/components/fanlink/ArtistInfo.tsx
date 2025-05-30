@@ -6,25 +6,27 @@ import { User, Star, Image as ImageIcon, UserPlus, UserCheck, Users } from "luci
 import { Button } from "@/components/ui/button";
 
 interface ArtistInfoProps {
-  artistName: string; // Public display name of the artist
-  fanUsername: string; // Username of the currently logged-in fan
-  fanPoints: number;
+  artistName: string; 
+  loggedInFanUsername?: string; 
+  loggedInFanPoints?: number;
   profilePictureUrl?: string;
   followerCount: number;
   isFollowing: boolean;
   onFollowToggle: () => void;
   isArtistProfileSetup: boolean; 
+  isFanLoggedIn: boolean; // New prop to indicate if a fan is logged in
 }
 
 export function ArtistInfo({ 
   artistName, 
-  fanUsername,
-  fanPoints, 
+  loggedInFanUsername,
+  loggedInFanPoints, 
   profilePictureUrl,
   followerCount,
   isFollowing,
   onFollowToggle,
-  isArtistProfileSetup
+  isArtistProfileSetup,
+  isFanLoggedIn
 }: ArtistInfoProps) {
   return (
     <div className="w-full flex flex-col items-center text-center py-4 space-y-3">
@@ -47,26 +49,32 @@ export function ArtistInfo({
       </h2>
       
       <div className="flex items-center space-x-6 text-foreground/90">
-        <div className="flex items-center text-lg">
-          <User className="w-6 h-6 mr-2 text-accent" />
-          <span>Welcome, {fanUsername}!</span>
-        </div>
+        {isFanLoggedIn && loggedInFanUsername && (
+          <div className="flex items-center text-lg">
+            <User className="w-6 h-6 mr-2 text-accent" />
+            <span>Welcome, {loggedInFanUsername}!</span>
+          </div>
+        )}
         <div className="flex items-center text-lg">
           <Users className="w-6 h-6 mr-2 text-accent" />
           <span>{followerCount} Followers</span>
         </div>
       </div>
 
-      <div className="flex items-center text-2xl font-semibold text-foreground">
-        <Star className="w-7 h-7 mr-2 text-yellow-400 fill-yellow-400" />
-        <span>{fanPoints} Points</span>
-      </div>
+      {isFanLoggedIn && typeof loggedInFanPoints === 'number' && (
+        <div className="flex items-center text-2xl font-semibold text-foreground">
+          <Star className="w-7 h-7 mr-2 text-yellow-400 fill-yellow-400" />
+          <span>{loggedInFanPoints} Points</span>
+        </div>
+      )}
 
       {isArtistProfileSetup && (
         <Button 
           onClick={onFollowToggle} 
           variant={isFollowing ? "secondary" : "default"}
           className="w-full max-w-xs mt-2 py-3 text-base"
+          disabled={!isFanLoggedIn} // Disable if no fan is logged in
+          title={!isFanLoggedIn ? "Login as a fan to follow" : (isFollowing ? `Unfollow ${artistName}` : `Follow ${artistName}`)}
         >
           {isFollowing ? (
             <>

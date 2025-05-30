@@ -5,7 +5,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Apple, Youtube, Settings, Music2, Link as LinkIconLucide, Heart, MessageCircle, UserCircle, UserPlus, UserCheck, Users } from "lucide-react";
+import { Apple, Youtube, Settings, Music2, Link as LinkIconLucide, Heart, MessageCircle, UserCircle } from "lucide-react";
 import { formatDistanceToNow } from 'date-fns';
 import { ArtistInfo } from "@/components/fanlink/ArtistInfo";
 import { StreamingLinks } from "@/components/fanlink/StreamingLinks";
@@ -70,15 +70,19 @@ export default function TuneSparkPage() {
     setIsMounted(true);
   }, []);
 
+  // Derived state for the fan user, if one is logged in and their role is 'fan'
   const fanUser = useMemo(() => {
     if (currentUser && currentUser.role === 'fan') {
       return currentUser as FanType;
     }
-    return null;
+    return null; // Will be null if no user, or if user is an artist
   }, [currentUser]);
 
   useEffect(() => {
-    if(isMounted && (!currentUser || currentUser.role !== 'fan')) {
+    // Only redirect to login if absolutely no one is logged in.
+    // If an artist is logged in (currentUser exists but currentUser.role is 'artist'),
+    // they can still view the page (as a preview), fanUser will be null.
+    if (isMounted && !currentUser) {
       router.push('/login');
     }
   }, [isMounted, currentUser, router]);
@@ -115,6 +119,7 @@ export default function TuneSparkPage() {
     });
     
     if (updatedFan) {
+      // If the updated user is the current user, update the currentUser state
       if (currentUser && currentUser.id === userId) {
         setCurrentUser(updatedFan);
       }
@@ -125,9 +130,8 @@ export default function TuneSparkPage() {
 
 
   const handleLinkClick = (pointsAwarded: number, platformName: string) => {
-    if (!fanUser) {
-      router.push('/login');
-      toast({ title: "Login Required", description: "Please login as a fan to earn points!"});
+    if (!fanUser) { // Check if a fan is logged in
+      toast({ title: "Preview Mode", description: "Login as a fan to earn points!"});
       return;
     }
     const updatedFanUser = updateUserPoints(fanUser.id, pointsAwarded);
@@ -140,14 +144,13 @@ export default function TuneSparkPage() {
   };
 
   const isFollowing = useMemo(() => {
-    if (!artistProfile || !fanUser) return false;
+    if (!artistProfile || !fanUser) return false; // Check if a fan is logged in
     return artistProfile.followers?.includes(fanUser.id) || false;
   }, [artistProfile, fanUser]);
 
   const handleFollowToggle = () => {
-    if (!fanUser) {
-      router.push('/login');
-      toast({ title: "Login Required", description: "Please login as a fan to follow artists!" });
+    if (!fanUser) { // Check if a fan is logged in
+      toast({ title: "Preview Mode", description: "Login as a fan to follow artists!" });
       return;
     }
     if (!artistProfile) {
@@ -168,9 +171,6 @@ export default function TuneSparkPage() {
     }
     
     const updatedArtistProfile = { ...artistProfile, followers: newFollowers };
-    // Note: Direct localStorage.setItem is generally discouraged when using a state hook like useLocalStorage.
-    // The setArtistProfile call should handle updating localStorage.
-    // localStorage.setItem(`${ARTIST_PROFILE_BASE_KEY}-${DEFAULT_ARTIST_PROFILE_ID_FOR_FAN_PAGE}`, JSON.stringify(updatedArtistProfile));
     setArtistProfile(updatedArtistProfile);
 
     if (fanPointsAwarded > 0) {
@@ -204,7 +204,7 @@ export default function TuneSparkPage() {
   }, [artistProfile]);
 
 
-  if (!isMounted || !fanUser) { 
+  if (!isMounted || (!currentUser && !fanUser)) { // Adjusted loading condition
     return (
       <div className="flex flex-col items-center justify-center min-h-screen p-4 bg-background text-foreground">
         <div className="w-full max-w-2xl mx-auto space-y-8">
@@ -212,7 +212,6 @@ export default function TuneSparkPage() {
             <TuneSparkLogo />
           </div>
           <p className="text-center text-xl mt-4">Loading your TuneSpark experience...</p>
-          {/* You can add a spinner or a more sophisticated loading skeleton here */}
           <div className="animate-pulse bg-card p-6 rounded-lg h-40 w-full mt-8"></div> 
         </div>
       </div>
@@ -227,7 +226,7 @@ export default function TuneSparkPage() {
             <TuneSparkLogo />
           </div>
           <div className="absolute top-4 right-0">
-            <Link href="/login" passHref>
+            <Link href={currentUser?.role === 'artist' ? "/artist-admin" : "/login"} passHref>
               <Button variant="ghost" size="icon" aria-label="Account Settings">
                 <Settings className="w-6 h-6 text-muted-foreground hover:text-primary" />
               </Button>
@@ -237,13 +236,14 @@ export default function TuneSparkPage() {
 
         <ArtistInfo 
           artistName={displayedArtistName} 
-          fanPoints={fanUser.points}
-          fanUsername={fanUser.username}
+          loggedInFanPoints={fanUser?.points}
+          loggedInFanUsername={fanUser?.username}
           profilePictureUrl={displayedProfilePicture}
           followerCount={followerCount}
-          isFollowing={isFollowing}
-          onFollowToggle={handleFollowToggle}
+          isFollowing={isFollowing} // Will be false if fanUser is null
+          onFollowToggle={handleFollowToggle} // Logic inside handles if fanUser is null
           isArtistProfileSetup={isArtistProfileSetup}
+          isFanLoggedIn={!!fanUser}
         />
 
         <StreamingLinks platforms={streamingPlatforms} onLinkClick={handleLinkClick} />
@@ -287,7 +287,7 @@ export default function TuneSparkPage() {
           </Card>
         ))}
 
-        <Leaderboard fans={leaderboard} currentFanId={fanUser.id} />
+        {fanUser && <Leaderboard fans={leaderboard} currentFanId={fanUser.id} /> }
         
         <footer className="text-center py-8 text-muted-foreground">
           <p>&copy; {new Date().getFullYear()} {displayedArtistName} on TuneSpark. All rights reserved.</p>
