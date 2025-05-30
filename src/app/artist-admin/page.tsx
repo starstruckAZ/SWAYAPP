@@ -16,7 +16,9 @@ import { useToast } from "@/hooks/use-toast";
 import useLocalStorage from '@/hooks/use-local-storage';
 import type { ArtistProfile } from '@/lib/types';
 import { PostCreator } from '@/components/artist-admin/PostCreator';
-import { Trash2, PlusCircle, User, Link as LinkIcon, Save, Home, MessageSquarePlus } from 'lucide-react';
+import { AIPostIdeaGenerator } from '@/components/fanlink/AIPostIdeaGenerator';
+import { AIContentCreator } from '@/components/fanlink/AIContentCreator';
+import { Trash2, PlusCircle, User, Link as LinkIcon, Save, Home, MessageSquarePlus, Wand2, FileText } from 'lucide-react';
 import { TuneSparkLogo } from '@/components/icons/TuneSparkLogo';
 
 
@@ -29,8 +31,6 @@ const linkSchema = z.object({
   url: z.string().url("Please enter a valid URL."),
 });
 
-// Note: 'followers' is not part of the form schema as it's managed by fan interactions,
-// but it is part of the ArtistProfile type and needs to be preserved.
 const artistProfileFormSchema = z.object({
   name: z.string().min(1, "Artist name is required."),
   profilePictureDataUrl: z.string().optional(),
@@ -68,8 +68,6 @@ export default function ArtistAdminPage() {
   useEffect(() => {
     if (isMounted) {
       if (storedProfile) {
-        // When resetting form, only use fields managed by the form.
-        // 'followers' will be handled during save.
         const profileToReset: ArtistProfileFormData = {
           name: storedProfile.name,
           profilePictureDataUrl: storedProfile.profilePictureDataUrl || undefined,
@@ -133,18 +131,15 @@ export default function ArtistAdminPage() {
   };
 
   const onSubmitArtistProfile: SubmitHandler<ArtistProfileFormData> = (data) => {
-    // Create the full ArtistProfile object, preserving existing followers
-    // or initializing if new.
     const updatedProfile: ArtistProfile = {
-      ...data, // Contains name, profilePictureDataUrl, links from the form
-      followers: storedProfile?.followers || [], // Preserve existing followers or initialize
+      ...data,
+      followers: storedProfile?.followers || [], 
     };
     setStoredProfile(updatedProfile);
     toast({
       title: "Profile Saved",
       description: "Your artist profile has been updated.",
     });
-    // Reset the form with the form-specific data, but the full profile is now stored.
     reset(data); 
   };
 
@@ -287,6 +282,31 @@ export default function ArtistAdminPage() {
                     postsStorageKey={ARTIST_POSTS_KEY}
                 />
             </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center"><Wand2 className="mr-2 text-primary" /> AI Post Idea Generator</CardTitle>
+            <CardDescription>Get creative social media post ideas based on lyrics, a photo, and fan engagement context.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <AIPostIdeaGenerator 
+              artistName={currentArtistName || "Artist"}
+              fanEngagementPoints={100} // Default value for admin context
+            />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center"><FileText className="mr-2 text-primary" /> AI Content Creator</CardTitle>
+            <CardDescription>Generate content based on lyrics and an uploaded photo.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <AIContentCreator 
+              artistName={currentArtistName || "Artist"}
+            />
+          </CardContent>
         </Card>
 
          <footer className="text-center py-8 text-muted-foreground">
