@@ -5,7 +5,7 @@ import React, { useState, useEffect, useMemo, ReactNode } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter, useParams } from "next/navigation";
-import { Settings, Heart, MessageCircle, UserCircle, ExternalLink, Music } from "lucide-react";
+import { Settings, Heart, MessageCircle, UserCircle, ExternalLink, Music, Home, PlusSquare } from "lucide-react";
 import { formatDistanceToNow } from 'date-fns';
 
 import { TuneSparkLogo } from "@/components/icons/TuneSparkLogo";
@@ -29,12 +29,11 @@ const ARTIST_POSTS_BASE_KEY = "tunespark-artistPosts";
 const getPlatformIcon = (platformName: string): ReactNode => {
   const name = platformName.toLowerCase();
   if (name.includes("spotify")) return <SpotifyIcon className="w-6 h-6" />;
-  if (name.includes("apple") || name.includes("itunes")) return <Music className="w-6 h-6" />; // Placeholder
+  if (name.includes("apple") || name.includes("itunes")) return <Music className="w-6 h-6" />; 
   if (name.includes("youtube")) return <svg viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6"><path d="M10,15L15.19,12L10,9V15M21.56,7.17C21.69,7.64 21.78,8.27 21.84,9.07C21.91,9.87 21.94,10.56 21.94,11.16L22,12C22,14.19 21.84,15.8 21.56,16.83C21.31,17.73 20.73,18.31 19.83,18.56C19.36,18.69 18.73,18.78 17.93,18.84C17.13,18.91 16.44,18.94 15.84,18.94L12,19C7.81,19 6.2,18.84 5.17,18.56C4.27,18.31 3.69,17.73 3.44,16.83C3.31,16.36 3.22,15.73 3.16,14.93C3.09,14.13 3.06,13.44 3.06,12.84L3,12C3,9.81 3.16,8.2 3.44,7.17C3.69,6.27 4.27,5.69 5.17,5.44C5.64,5.31 6.27,5.22 7.07,5.16C7.87,5.09 8.56,5.06 9.16,5.06L12,5C16.19,5 17.8,5.16 18.83,5.44C19.73,5.69 20.31,6.27 20.56,7.17Z"></path></svg>;
   return <ExternalLink className="w-6 h-6" />;
 };
 
-// Small component to handle client-side rendering of "time ago"
 const PostTimestampDisplay = ({ timestamp }: { timestamp: number }) => {
   const [timeAgo, setTimeAgo] = useState<string>('');
 
@@ -166,7 +165,7 @@ export default function ArtistProfilePage() {
   }, [allUsers]);
 
 
-  if (!isMounted || !currentUser) { // currentUser check added for initial load
+  if (!isMounted || !currentUser) { 
     return (
       <div className="flex flex-col items-center justify-center min-h-screen p-4 bg-background text-foreground">
         <TuneSparkLogo />
@@ -186,6 +185,18 @@ export default function ArtistProfilePage() {
                 </Link>
             </div>
             <div className="flex items-center space-x-2">
+                <Link href="/" passHref>
+                    <Button variant="ghost" size="icon" aria-label="Home">
+                        <Home className="w-6 h-6 text-muted-foreground hover:text-primary" />
+                    </Button>
+                </Link>
+                {currentUser && currentUser.role === 'artist' && (
+                    <Link href="/artist-admin" passHref>
+                        <Button variant="ghost" size="icon" aria-label="New Post">
+                            <PlusSquare className="w-6 h-6 text-muted-foreground hover:text-primary" />
+                        </Button>
+                    </Link>
+                )}
                 {currentUser && (
                     <Link href={currentUser.role === 'artist' ? `/artist/${currentUser.id}` : '/'} passHref>
                         <Button variant="ghost" size="icon" aria-label="My Profile">
@@ -233,6 +244,18 @@ export default function ArtistProfilePage() {
                 </Link>
             </div>
           <div className="flex items-center space-x-2">
+             <Link href="/" passHref>
+                <Button variant="ghost" size="icon" aria-label="Home">
+                    <Home className="w-6 h-6 text-muted-foreground hover:text-primary" />
+                </Button>
+            </Link>
+            {currentUser.role === 'artist' && (
+                <Link href="/artist-admin" passHref>
+                    <Button variant="ghost" size="icon" aria-label="New Post">
+                        <PlusSquare className="w-6 h-6 text-muted-foreground hover:text-primary" />
+                    </Button>
+                </Link>
+            )}
              <Link href={loggedInUserProfileLink} passHref>
               <Button variant="ghost" size="icon" aria-label="My Profile">
                 <Avatar className="w-8 h-8 border border-primary/50">

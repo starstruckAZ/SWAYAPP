@@ -5,7 +5,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Settings, Heart, MessageCircle, UserCircle, List, BarChart3, Users } from "lucide-react";
+import { Settings, Heart, MessageCircle, UserCircle, List, BarChart3, Users, Home, PlusSquare } from "lucide-react";
 import { formatDistanceToNow } from 'date-fns';
 
 import { TuneSparkLogo } from "@/components/icons/TuneSparkLogo";
@@ -17,17 +17,16 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const CURRENT_USER_KEY = "tunespark-currentUser";
-const ARTIST_PROFILE_BASE_KEY = "tunespark-artistProfile"; // For fetching logged-in artist's own profile
+const ARTIST_PROFILE_BASE_KEY = "tunespark-artistProfile";
 
-// Fixed base time for mock posts to ensure consistency
 const MOCK_BASE_TIMESTAMP = new Date('2024-07-29T12:00:00Z').getTime();
 
 const mockPosts: Post[] = [
   {
     id: 'mockpost1',
-    artistId: 'artistMock1', // Make sure these IDs exist if you want to click through
+    artistId: 'artistMock1',
     artistName: 'The Groovy Group',
-    artistProfilePictureUrl: 'https://placehold.co/100x100.png?text=GG',
+    artistProfilePictureUrl: 'https://placehold.co/100x100.png',
     message: 'Excited to announce our new tour dates! Coming to a city near you. Check our website for details. 🎶🎸 #NewTour #LiveMusic',
     photoDataUrl: 'https://placehold.co/600x400.png',
     timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 30, // 30 minutes before base
@@ -40,7 +39,7 @@ const mockPosts: Post[] = [
     id: 'mockpost2',
     artistId: 'artistMock2',
     artistName: 'Synthwave Sonata',
-    artistProfilePictureUrl: 'https://placehold.co/100x100.png?text=SS',
+    artistProfilePictureUrl: 'https://placehold.co/100x100.png',
     message: 'Studio vibes today! Working on some new tracks. What kind of sounds are you hoping to hear on the next album? 🤔🎧',
     photoDataUrl: 'https://placehold.co/600x400.png',
     timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 3, // 3 hours before base
@@ -51,9 +50,7 @@ const mockPosts: Post[] = [
     id: 'mockpost3',
     artistId: 'artistMock3',
     artistName: 'Acoustic Dreams',
-    // No artist profile pic for this mock artist on the post itself
     message: 'Just released a new acoustic cover on YouTube! Link in bio. Let me know what you think! ❤️',
-    // No post photo
     timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 24, // 1 day before base
     likes: ['fan1', 'fan6', 'fan7', 'fan8'],
     comments: [
@@ -63,9 +60,9 @@ const mockPosts: Post[] = [
   },
   {
     id: 'mockpost4',
-    artistId: 'artistMock1', // Same artist as post 1
+    artistId: 'artistMock1',
     artistName: 'The Groovy Group',
-    artistProfilePictureUrl: 'https://placehold.co/100x100.png?text=GG',
+    artistProfilePictureUrl: 'https://placehold.co/100x100.png',
     message: 'Throwback to our first ever gig! Look how young we were. Time flies! 😅 #TBT #BandMemories',
     photoDataUrl: 'https://placehold.co/600x400.png',
     timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 24 * 3, // 3 days before base
@@ -76,7 +73,6 @@ const mockPosts: Post[] = [
 
 const MOCK_FOLLOWED_ARTIST_IDS = ['artistMock1', 'artistMock3'];
 
-// Small component to handle client-side rendering of "time ago"
 const PostTimestampDisplay = ({ timestamp }: { timestamp: number }) => {
   const [timeAgo, setTimeAgo] = useState<string>('');
 
@@ -84,7 +80,7 @@ const PostTimestampDisplay = ({ timestamp }: { timestamp: number }) => {
     setTimeAgo(formatDistanceToNow(new Date(timestamp), { addSuffix: true }));
   }, [timestamp]);
 
-  if (!timeAgo) return null; 
+  if (!timeAgo) return null;
 
   return <p className="text-xs text-muted-foreground">{timeAgo}</p>;
 };
@@ -101,11 +97,10 @@ export default function TuneSparkFeedPage() {
 
   const [isMounted, setIsMounted] = useState(false);
   const [activeTab, setActiveTab] = useState("feed");
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
-
+  
+  const settingsLink = currentUser?.role === 'artist' ? "/artist-admin" : "/login";
+  const sortedMockPosts = useMemo(() => [...mockPosts].sort((a,b) => b.timestamp - a.timestamp), []);
+  
   const fanUser = useMemo(() => {
     if (currentUser && currentUser.role === 'fan') {
       return currentUser as FanType;
@@ -113,16 +108,16 @@ export default function TuneSparkFeedPage() {
     return null;
   }, [currentUser]);
   
-  const settingsLink = currentUser?.role === 'artist' ? "/artist-admin" : "/login";
-  const sortedMockPosts = useMemo(() => [...mockPosts].sort((a,b) => b.timestamp - a.timestamp), []);
-  
   const followedPosts = useMemo(() => {
-    if (fanUser) { // Only relevant if a fan is logged in
-      // For a real app, fanUser.followedArtistIds would come from their profile
+    if (fanUser) { 
       return sortedMockPosts.filter(post => MOCK_FOLLOWED_ARTIST_IDS.includes(post.artistId));
     }
     return [];
   }, [fanUser, sortedMockPosts]);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   useEffect(() => {
     if (isMounted && !currentUser) {
@@ -196,13 +191,25 @@ export default function TuneSparkFeedPage() {
     <main className="flex flex-col items-center min-h-screen p-4 md:p-8 bg-background text-foreground font-sans">
       <div className="w-full max-w-2xl mx-auto space-y-6">
         <header className="flex items-center justify-between py-6">
-          <div className="flex-1"> {/* Invisible div to help center logo if needed, or remove if logo is far left */}
+          <div className="flex-1">
             <Link href="/">
                 <TuneSparkLogo />
             </Link>
           </div>
           
           <div className="flex items-center space-x-2">
+            <Link href="/" passHref>
+                <Button variant="ghost" size="icon" aria-label="Home">
+                    <Home className="w-6 h-6 text-muted-foreground hover:text-primary" />
+                </Button>
+            </Link>
+            {currentUser.role === 'artist' && (
+                <Link href="/artist-admin" passHref>
+                    <Button variant="ghost" size="icon" aria-label="New Post">
+                        <PlusSquare className="w-6 h-6 text-muted-foreground hover:text-primary" />
+                    </Button>
+                </Link>
+            )}
             <Link href={loggedInUserProfileLink} passHref>
               <Button variant="ghost" size="icon" aria-label="My Profile">
                 <Avatar className="w-8 h-8 border border-primary/50">
