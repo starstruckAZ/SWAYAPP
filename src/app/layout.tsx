@@ -9,8 +9,8 @@ const geistSans = GeistSans;
 const geistMono = GeistMono;
 
 export const metadata: Metadata = {
-  title: 'TuneSpark',
-  description: 'TuneSpark: Connect with your favorite artists, earn points, and get exclusive content.',
+  title: 'Sway',
+  description: 'Sway: Connect with your favorite artists, earn points, and get exclusive content.',
 };
 
 export default function RootLayout({

@@ -10,12 +10,12 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import useLocalStorage from '@/hooks/use-local-storage';
-import { TuneSparkLogo } from '@/components/icons/TuneSparkLogo';
+import { SwayLogo } from '@/components/icons/SwayLogo';
 import { User, UserCog, LogIn, UserPlusIcon, Mail, Lock } from 'lucide-react';
 import type { AppUser, Fan, Artist } from '@/lib/types';
 
-const USERS_KEY = "tunespark-users";
-const CURRENT_USER_KEY = "tunespark-currentUser";
+const USERS_KEY = "sway-users";
+const CURRENT_USER_KEY = "sway-currentUser";
 
 export default function AccountPage() {
   const router = useRouter();
@@ -39,11 +39,9 @@ export default function AccountPage() {
 
   useEffect(() => {
     setIsMounted(true);
-  }, []); // Runs once after initial render to set isMounted
+  }, []); 
 
   useEffect(() => {
-    // This effect handles redirection if a user is already logged in
-    // when they visit the /login page.
     if (isMounted && currentUser) {
       if (currentUser.role === 'fan') {
         router.push('/');
@@ -51,7 +49,7 @@ export default function AccountPage() {
         router.push('/artist-admin');
       }
     }
-  }, [isMounted, currentUser, router]); // Dependencies ensure it runs when these values change
+  }, [isMounted, currentUser, router]); 
 
   const handleLogin = (role: 'fan' | 'artist') => {
     if (!loginUsername.trim() || !loginEmail.trim() || !loginPassword.trim()) {
@@ -109,7 +107,7 @@ export default function AccountPage() {
     return (
       <main className="flex flex-col items-center justify-center min-h-screen p-4 md:p-8 bg-background text-foreground font-sans">
          <div className="flex justify-center mb-8">
-            <TuneSparkLogo />
+            <SwayLogo />
           </div>
         <Card className="w-full max-w-md">
             <CardHeader><CardTitle>Loading...</CardTitle></CardHeader>
@@ -122,11 +120,11 @@ export default function AccountPage() {
   return (
     <main className="flex flex-col items-center justify-center min-h-screen p-4 md:p-8 bg-background text-foreground font-sans">
       <div className="flex justify-center mb-8">
-        <TuneSparkLogo />
+        <SwayLogo />
       </div>
       <Card className="w-full max-w-md shadow-2xl">
         <CardHeader className="text-center">
-          <CardTitle className="text-3xl font-bold">TuneSpark Account</CardTitle>
+          <CardTitle className="text-3xl font-bold">Sway Account</CardTitle>
           <CardDescription>Login or create an account to continue.</CardDescription>
         </CardHeader>
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
@@ -255,7 +253,7 @@ export default function AccountPage() {
         </Tabs>
       </Card>
        <footer className="text-center py-8 mt-8 text-muted-foreground">
-          <p>&copy; {new Date().getFullYear()} TuneSpark. Spark your connection.</p>
+          <p>&copy; {new Date().getFullYear()} Sway. Connect with artists.</p>
         </footer>
     </main>
   );

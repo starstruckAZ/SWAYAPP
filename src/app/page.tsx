@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import { Settings, Heart, MessageCircle, UserCircle, List, BarChart3, Users, Home, PlusSquare } from "lucide-react";
 import { formatDistanceToNow } from 'date-fns';
 
-import { TuneSparkLogo } from "@/components/icons/TuneSparkLogo";
+import { SwayLogo } from "@/components/icons/SwayLogo";
 import type { Post, AppUser, Fan as FanType, ArtistProfile } from "@/lib/types";
 import useLocalStorage from "@/hooks/use-local-storage";
 import { Button } from "@/components/ui/button";
@@ -16,8 +16,8 @@ import { Card, CardContent, CardHeader, CardFooter } from "@/components/ui/card"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-const CURRENT_USER_KEY = "tunespark-currentUser";
-const ARTIST_PROFILE_BASE_KEY = "tunespark-artistProfile";
+const CURRENT_USER_KEY = "sway-currentUser";
+const ARTIST_PROFILE_BASE_KEY = "sway-artistProfile"; // Used for fetching logged-in artist's avatar
 
 const MOCK_BASE_TIMESTAMP = new Date('2024-07-29T12:00:00Z').getTime();
 
@@ -29,7 +29,7 @@ const mockPosts: Post[] = [
     artistProfilePictureUrl: 'https://placehold.co/100x100.png',
     message: 'Excited to announce our new tour dates! Coming to a city near you. Check our website for details. 🎶🎸 #NewTour #LiveMusic',
     photoDataUrl: 'https://placehold.co/600x400.png',
-    timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 30, // 30 minutes before base
+    timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 30, 
     likes: ['fan1', 'fan2', 'fan3'],
     comments: [
       { id: 'comment1', postId: 'mockpost1', fanId: 'fan1', fanName: 'MusicLover101', text: 'Can\'t wait! 🎉', timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 10 }
@@ -42,7 +42,7 @@ const mockPosts: Post[] = [
     artistProfilePictureUrl: 'https://placehold.co/100x100.png',
     message: 'Studio vibes today! Working on some new tracks. What kind of sounds are you hoping to hear on the next album? 🤔🎧',
     photoDataUrl: 'https://placehold.co/600x400.png',
-    timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 3, // 3 hours before base
+    timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 3, 
     likes: ['fan4', 'fan5'],
     comments: [],
   },
@@ -51,7 +51,7 @@ const mockPosts: Post[] = [
     artistId: 'artistMock3',
     artistName: 'Acoustic Dreams',
     message: 'Just released a new acoustic cover on YouTube! Link in bio. Let me know what you think! ❤️',
-    timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 24, // 1 day before base
+    timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 24, 
     likes: ['fan1', 'fan6', 'fan7', 'fan8'],
     comments: [
       { id: 'comment2', postId: 'mockpost3', fanId: 'fan6', fanName: 'GuitarFan', text: 'Beautiful cover!', timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 5 },
@@ -65,13 +65,15 @@ const mockPosts: Post[] = [
     artistProfilePictureUrl: 'https://placehold.co/100x100.png',
     message: 'Throwback to our first ever gig! Look how young we were. Time flies! 😅 #TBT #BandMemories',
     photoDataUrl: 'https://placehold.co/600x400.png',
-    timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 24 * 3, // 3 days before base
+    timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 24 * 3, 
     likes: ['fan2', 'fan9'],
     comments: [],
   },
 ];
 
+// For "Following" tab simulation
 const MOCK_FOLLOWED_ARTIST_IDS = ['artistMock1', 'artistMock3'];
+
 
 const PostTimestampDisplay = ({ timestamp }: { timestamp: number }) => {
   const [timeAgo, setTimeAgo] = useState<string>('');
@@ -80,26 +82,32 @@ const PostTimestampDisplay = ({ timestamp }: { timestamp: number }) => {
     setTimeAgo(formatDistanceToNow(new Date(timestamp), { addSuffix: true }));
   }, [timestamp]);
 
-  if (!timeAgo) return null;
+  if (!timeAgo) return null; // Or a placeholder like '...'
 
   return <p className="text-xs text-muted-foreground">{timeAgo}</p>;
 };
 
 
-export default function TuneSparkFeedPage() {
+export default function SwayFeedPage() {
   const router = useRouter();
   const [currentUser, setCurrentUser] = useLocalStorage<AppUser | null>(CURRENT_USER_KEY, null);
   
   const loggedInArtistProfileKey = useMemo(() => 
-    currentUser && currentUser.role === 'artist' ? `${ARTIST_PROFILE_BASE_KEY}-${currentUser.id}` : 'tunespark-dummy-profile-key-mainfeed',
+    currentUser && currentUser.role === 'artist' ? `${ARTIST_PROFILE_BASE_KEY}-${currentUser.id}` : 'sway-dummy-profile-key-mainfeed',
   [currentUser]);
   const [loggedInArtistProfile, setLoggedInArtistProfile] = useLocalStorage<ArtistProfile | null>(loggedInArtistProfileKey, null);
 
   const [isMounted, setIsMounted] = useState(false);
   const [activeTab, setActiveTab] = useState("feed");
   
+  // All hooks must be called before any conditional returns.
   const settingsLink = currentUser?.role === 'artist' ? "/artist-admin" : "/login";
-  const sortedMockPosts = useMemo(() => [...mockPosts].sort((a,b) => b.timestamp - a.timestamp), []);
+  const loggedInUserProfileLink = currentUser?.role === 'artist' ? `/artist/${currentUser.id}` : '/';
+
+  const sortedMockPosts = useMemo(() => {
+      return [...mockPosts].sort((a,b) => b.timestamp - a.timestamp)
+    }, 
+  []); // Removed mockPosts from dependency array as it's constant
   
   const fanUser = useMemo(() => {
     if (currentUser && currentUser.role === 'fan') {
@@ -130,9 +138,9 @@ export default function TuneSparkFeedPage() {
       <div className="flex flex-col items-center justify-center min-h-screen p-4 bg-background text-foreground">
         <div className="w-full max-w-2xl mx-auto space-y-8">
           <div className="flex justify-center my-6">
-            <TuneSparkLogo />
+            <SwayLogo />
           </div>
-          <p className="text-center text-xl mt-4">Loading TuneSpark...</p>
+          <p className="text-center text-xl mt-4">Loading Sway...</p>
           <div className="animate-pulse bg-card p-6 rounded-lg h-60 w-full mt-8"></div> 
         </div>
       </div>
@@ -185,7 +193,6 @@ export default function TuneSparkFeedPage() {
     </Card>
   );
 
-  const loggedInUserProfileLink = currentUser.role === 'artist' ? `/artist/${currentUser.id}` : '/';
 
   return (
     <main className="flex flex-col items-center min-h-screen p-4 md:p-8 bg-background text-foreground font-sans">
@@ -193,7 +200,7 @@ export default function TuneSparkFeedPage() {
         <header className="flex items-center justify-between py-6">
           <div className="flex-1">
             <Link href="/">
-                <TuneSparkLogo />
+                <SwayLogo />
             </Link>
           </div>
           
@@ -297,7 +304,7 @@ export default function TuneSparkFeedPage() {
         </Tabs>
         
         <footer className="text-center py-8 text-muted-foreground">
-          <p>&copy; {new Date().getFullYear()} TuneSpark. Spark your connection.</p>
+          <p>&copy; {new Date().getFullYear()} Sway. Connect with artists.</p>
         </footer>
       </div>
     </main>

@@ -8,7 +8,7 @@ import { useRouter, useParams } from "next/navigation";
 import { Settings, Heart, MessageCircle, UserCircle, ExternalLink, Music, Home, PlusSquare } from "lucide-react";
 import { formatDistanceToNow } from 'date-fns';
 
-import { TuneSparkLogo } from "@/components/icons/TuneSparkLogo";
+import { SwayLogo } from "@/components/icons/SwayLogo";
 import type { Post, AppUser, Fan as FanType, ArtistProfile, StreamingPlatform as StreamingPlatformType, UserAccount } from "@/lib/types";
 import useLocalStorage from "@/hooks/use-local-storage";
 import { Button } from "@/components/ui/button";
@@ -20,10 +20,10 @@ import { Leaderboard } from "@/components/fanlink/Leaderboard";
 import { SpotifyIcon } from '@/components/icons/SpotifyIcon'; 
 import { useToast } from "@/hooks/use-toast";
 
-const CURRENT_USER_KEY = "tunespark-currentUser";
-const ALL_USERS_KEY = "tunespark-users";
-const ARTIST_PROFILE_BASE_KEY = "tunespark-artistProfile";
-const ARTIST_POSTS_BASE_KEY = "tunespark-artistPosts";
+const CURRENT_USER_KEY = "sway-currentUser";
+const ALL_USERS_KEY = "sway-users";
+const ARTIST_PROFILE_BASE_KEY = "sway-artistProfile";
+const ARTIST_POSTS_BASE_KEY = "sway-artistPosts";
 
 // Helper to get platform icons
 const getPlatformIcon = (platformName: string): ReactNode => {
@@ -60,13 +60,13 @@ export default function ArtistProfilePage() {
   const artistPostsKey = useMemo(() => artistId ? `${ARTIST_POSTS_BASE_KEY}-${artistId}` : null, [artistId]);
   
   const loggedInArtistProfileForAvatarKey = useMemo(() => 
-    currentUser && currentUser.role === 'artist' ? `${ARTIST_PROFILE_BASE_KEY}-${currentUser.id}` : 'tunespark-dummy-profile-key-artistpage',
+    currentUser && currentUser.role === 'artist' ? `${ARTIST_PROFILE_BASE_KEY}-${currentUser.id}` : 'sway-dummy-profile-key-artistpage',
   [currentUser]);
   const [loggedInArtistProfileForAvatar, setLoggedInArtistProfileForAvatar] = useLocalStorage<ArtistProfile | null>(loggedInArtistProfileForAvatarKey, null);
 
 
-  const [artistProfile, setArtistProfile] = useLocalStorage<ArtistProfile | null>(artistProfileKey || "dummy-profile", null);
-  const [artistPosts, setArtistPosts] = useLocalStorage<Post[]>(artistPostsKey || "dummy-posts", []);
+  const [artistProfile, setArtistProfile] = useLocalStorage<ArtistProfile | null>(artistProfileKey || "sway-dummy-profile", null);
+  const [artistPosts, setArtistPosts] = useLocalStorage<Post[]>(artistPostsKey || "sway-dummy-posts", []);
 
   const [isMounted, setIsMounted] = useState(false);
 
@@ -168,7 +168,7 @@ export default function ArtistProfilePage() {
   if (!isMounted || !currentUser) { 
     return (
       <div className="flex flex-col items-center justify-center min-h-screen p-4 bg-background text-foreground">
-        <TuneSparkLogo />
+        <SwayLogo />
         <p className="text-center text-xl mt-4">Loading artist profile...</p>
       </div>
     );
@@ -181,7 +181,7 @@ export default function ArtistProfilePage() {
           <header className="flex items-center justify-between py-6">
             <div className="flex-1">
                 <Link href="/">
-                    <TuneSparkLogo />
+                    <SwayLogo />
                 </Link>
             </div>
             <div className="flex items-center space-x-2">
@@ -240,7 +240,7 @@ export default function ArtistProfilePage() {
         <header className="flex items-center justify-between py-6">
             <div className="flex-1">
                 <Link href="/">
-                    <TuneSparkLogo />
+                    <SwayLogo />
                 </Link>
             </div>
           <div className="flex items-center space-x-2">
@@ -356,7 +356,7 @@ export default function ArtistProfilePage() {
         )}
 
         <footer className="text-center py-8 text-muted-foreground">
-          <p>&copy; {new Date().getFullYear()} TuneSpark. Spark your connection.</p>
+          <p>&copy; {new Date().getFullYear()} Sway. Connect with artists.</p>
         </footer>
       </div>
     </main>
