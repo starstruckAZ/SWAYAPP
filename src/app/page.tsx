@@ -5,17 +5,19 @@ import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Settings, Heart, MessageCircle, UserCircle, List, BarChart3, Users, Home, PlusSquare, Tag, Layers, Newspaper, Filter, ChevronsDown } from "lucide-react";
+import { Settings, Heart, MessageCircle, UserCircle, List, BarChart3, Users, Home, PlusSquare, Tag, Layers, Newspaper, Filter, ChevronsDown, Send } from "lucide-react";
 import { formatDistanceToNow } from 'date-fns';
 
 import { SwayLogo } from "@/components/icons/SwayLogo";
-import type { Post, AppUser, Fan as FanType, ArtistProfile, NewsItem, NewsCategory } from "@/lib/types";
+import type { Post, AppUser, Fan as FanType, ArtistProfile, NewsItem, NewsCategory, Comment } from "@/lib/types";
 import useLocalStorage from "@/hooks/use-local-storage";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardFooter, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { useToast } from "@/hooks/use-toast";
 import {
   Select,
   SelectContent,
@@ -25,12 +27,13 @@ import {
 } from "@/components/ui/select"
 
 const CURRENT_USER_KEY = "sway-currentUser";
+const ALL_USERS_KEY = "sway-users";
 const ARTIST_PROFILE_BASE_KEY = "sway-artistProfile"; 
 
 const MOCK_BASE_TIMESTAMP = new Date('2024-07-30T10:00:00Z').getTime();
 const NEWS_ITEMS_PER_PAGE = 5;
 
-const mockPosts: Post[] = [
+const initialMockPosts: Post[] = [
   {
     id: 'mockpost1',
     artistId: 'artistMock1',
@@ -102,7 +105,7 @@ const mockNewsItems: NewsItem[] = [
   { id: 'news7', headline: 'Music Festival Announces Star-Studded Lineup', sourceName: 'Rolling Stone', sourceUrl: 'https://rollingstone.com', articleUrl: '#', thumbnailUrl: 'https://placehold.co/300x200.png', category: 'Music', timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 15, description: 'The annual "Sound Wave" festival reveals its headliners for this year.', dataAiHint: "music festival" },
   { id: 'news8', headline: 'Celebrity Chef Opens New Restaurant in Downtown', sourceName: 'Eater', sourceUrl: 'https://eater.com', articleUrl: '#', thumbnailUrl: 'https://placehold.co/300x200.png', category: 'Celebrity', timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 18, description: 'Chef Antoine famed for his fusion cuisine expands his culinary empire.', dataAiHint: "celebrity food" },
   { id: 'news9', headline: 'Tech Giant Unveils Next-Gen VR Headset', sourceName: 'The Verge', sourceUrl: 'https://theverge.com', articleUrl: '#', thumbnailUrl: 'https://placehold.co/300x200.png', category: 'Tech', timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 20, description: 'The new "VirtuaView X" promises unparalleled immersion for gamers and professionals.', dataAiHint: "vr headset" },
-  { id: 'news10', headline: 'Fashion Week Highlights Sustainable Designs', sourceName: 'Vogue Business', sourceUrl: 'https://voguebusiness.com', articleUrl: '#', thumbnailUrl: 'https://placehold.co/300x200.png', category: 'Art', timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 22, description: 'Designers focus on eco-friendly materials and ethical production in the latest collections.', dataAiHint: "fashion design" }, // Changed category to Art for now, can be "Fashion" if added
+  { id: 'news10', headline: 'Fashion Week Highlights Sustainable Designs', sourceName: 'Vogue Business', sourceUrl: 'https://voguebusiness.com', articleUrl: '#', thumbnailUrl: 'https://placehold.co/300x200.png', category: 'Art', timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 22, description: 'Designers focus on eco-friendly materials and ethical production in the latest collections.', dataAiHint: "fashion design" },
   { id: 'news11', headline: 'Documentary on Climate Change Wins Major Award', sourceName: 'IndieWire', sourceUrl: 'https://indiewire.com', articleUrl: '#', thumbnailUrl: 'https://placehold.co/300x200.png', category: 'Film', timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 24 * 2, description: '"The Last Glacier" has been recognized for its powerful message and stunning cinematography.', dataAiHint: "documentary film" },
   { id: 'news12', headline: 'New Photography Drone Hits the Market', sourceName: 'PetaPixel', sourceUrl: 'https://petapixel.com', articleUrl: '#', thumbnailUrl: 'https://placehold.co/300x200.png', category: 'Photography', timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 4, description: 'The "AeroShot Pro" drone boasts advanced camera features for photographers.', dataAiHint: "drone camera" },
   { id: 'news13', headline: 'Major Acquisition Shakes Up Media Business Landscape', sourceName: 'Deadline Hollywood', sourceUrl: 'https://deadline.com', articleUrl: '#', thumbnailUrl: 'https://placehold.co/300x200.png', category: 'Business', timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 7, description: 'Tech giant "Innovate Corp" acquires legacy media house "Global Pictures".', dataAiHint: "business finance" },
@@ -126,10 +129,15 @@ const PostTimestampDisplay = ({ timestamp }: { timestamp: number }) => {
 
 export default function SwayFeedPage() {
   const router = useRouter();
+  const { toast } = useToast();
   const [currentUser, setCurrentUser] = useLocalStorage<AppUser | null>(CURRENT_USER_KEY, null);
+  const [allUsers, setAllUsers] = useLocalStorage<AppUser[]>(ALL_USERS_KEY, []);
   const [isMounted, setIsMounted] = useState(false);
   const [activeTab, setActiveTab] = useState("feed");
   
+  const [allPosts, setAllPosts] = useState<Post[]>(initialMockPosts);
+  const [commentInputs, setCommentInputs] = useState<{[postId: string]: string}>({});
+
   // News Tab State
   const [visibleNewsCount, setVisibleNewsCount] = useState(NEWS_ITEMS_PER_PAGE);
   const [selectedNewsCategory, setSelectedNewsCategory] = useState<NewsCategory | "All">("All");
@@ -160,17 +168,17 @@ export default function SwayFeedPage() {
   const settingsLinkPath = useMemo(() => currentUser?.role === 'artist' ? "/artist-admin" : "/login", [currentUser]);
   const loggedInUserProfileLink = useMemo(() => currentUser?.role === 'artist' ? `/artist/${currentUser.id}` : '/', [currentUser]);
   
-  const sortedMockPosts = useMemo(() => {
-      return [...mockPosts].sort((a,b) => b.timestamp - a.timestamp)
+  const sortedAllPosts = useMemo(() => {
+      return [...allPosts].sort((a,b) => b.timestamp - a.timestamp)
     }, 
-  []); 
+  [allPosts]); 
   
   const followedPosts = useMemo(() => {
     if (fanUser) { 
-      return sortedMockPosts.filter(post => MOCK_FOLLOWED_ARTIST_IDS.includes(post.artistId));
+      return sortedAllPosts.filter(post => MOCK_FOLLOWED_ARTIST_IDS.includes(post.artistId));
     }
     return [];
-  }, [fanUser, sortedMockPosts]);
+  }, [fanUser, sortedAllPosts]);
 
   const newsCategories = useMemo(() => {
     const allCategories: NewsCategory[] = Array.from(new Set(mockNewsItems.map(item => item.category)));
@@ -194,9 +202,53 @@ export default function SwayFeedPage() {
   };
 
   useEffect(() => {
-    // Reset visible count when category changes
     setVisibleNewsCount(NEWS_ITEMS_PER_PAGE);
   }, [selectedNewsCategory]);
+
+  const handleCommentInputChange = (postId: string, text: string) => {
+    setCommentInputs(prev => ({ ...prev, [postId]: text }));
+  };
+
+  const handlePostComment = (postId: string) => {
+    if (!fanUser) {
+      toast({ title: "Login Required", description: "Please login as a fan to comment.", variant: "destructive" });
+      return;
+    }
+    const commentText = commentInputs[postId]?.trim();
+    if (!commentText) {
+      toast({ title: "Empty Comment", description: "Cannot post an empty comment.", variant: "destructive" });
+      return;
+    }
+
+    const newComment: Comment = {
+      id: `comment_${Date.now()}_${Math.random().toString(36).substring(2,9)}`,
+      postId: postId,
+      fanId: fanUser.id,
+      fanName: fanUser.username,
+      text: commentText,
+      timestamp: Date.now(),
+    };
+
+    setAllPosts(prevPosts => 
+      prevPosts.map(p => 
+        p.id === postId ? { ...p, comments: [...p.comments, newComment] } : p
+      )
+    );
+    
+    handleCommentInputChange(postId, ""); // Clear input
+
+    const pointsForCommenting = 5;
+    const updatedAllUsers = allUsers.map(u => 
+      u.id === fanUser.id && u.role === 'fan' ? { ...u, points: ((u as FanType).points || 0) + pointsForCommenting } : u
+    );
+    setAllUsers(updatedAllUsers);
+    
+    if (currentUser && currentUser.id === fanUser.id && currentUser.role === 'fan') {
+      setCurrentUser(prev => prev ? ({...prev, points: (((prev as FanType).points || 0) + pointsForCommenting) }) as AppUser : null);
+    }
+
+    toast({ title: "Comment Posted!", description: `You earned ${pointsForCommenting} points.` });
+  };
 
 
   if (!isMounted || !currentUser) {
@@ -266,15 +318,52 @@ export default function SwayFeedPage() {
           </div>
         )}
       </CardContent>
-      <CardFooter className="pt-0 flex justify-between items-center text-muted-foreground">
-          <div className="flex items-center space-x-4">
-            <Button variant="ghost" size="sm" className="flex items-center space-x-1 group hover:text-red-500">
-                <Heart className="w-5 h-5 group-hover:fill-red-500" /> <span>{post.likes.length}</span>
-            </Button>
-            <Button variant="ghost" size="sm" className="flex items-center space-x-1 group hover:text-blue-500">
-                <MessageCircle className="w-5 h-5 group-hover:fill-blue-500" /> <span>{post.comments.length}</span>
-            </Button>
+      <CardFooter className="pt-0 flex flex-col items-start text-muted-foreground">
+          <div className="flex justify-between items-center w-full mb-3">
+            <div className="flex items-center space-x-4">
+              <Button variant="ghost" size="sm" className="flex items-center space-x-1 group hover:text-red-500">
+                  <Heart className="w-5 h-5 group-hover:fill-red-500" /> <span>{post.likes.length}</span>
+              </Button>
+              <Button variant="ghost" size="sm" className="flex items-center space-x-1 group hover:text-blue-500">
+                  <MessageCircle className="w-5 h-5 group-hover:fill-blue-500" /> <span>{post.comments.length}</span>
+              </Button>
+            </div>
           </div>
+
+          {/* Comments Section */}
+          <div className="w-full space-y-3 mt-2">
+            {post.comments.sort((a,b) => a.timestamp - b.timestamp).map(comment => (
+              <div key={comment.id} className="text-sm p-2 rounded-md bg-muted/30">
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-foreground/90">{comment.fanName}</span>
+                  <PostTimestampDisplay timestamp={comment.timestamp} />
+                </div>
+                <p className="text-foreground/80 whitespace-pre-wrap">{comment.text}</p>
+              </div>
+            ))}
+            {post.comments.length === 0 && <p className="text-xs text-muted-foreground">No comments yet.</p>}
+          </div>
+          
+          {/* Comment Input */}
+          {fanUser && (
+            <div className="w-full flex items-center space-x-2 mt-3 pt-3 border-t border-border">
+              <Avatar className="w-8 h-8">
+                <AvatarImage src={undefined} alt={fanUser.username} data-ai-hint="user profile"/>
+                <AvatarFallback className="text-xs">
+                    {fanUser.username?.substring(0,1).toUpperCase() || <UserCircle size={14}/>}
+                </AvatarFallback>
+              </Avatar>
+              <Input 
+                placeholder="Add a comment..." 
+                value={commentInputs[post.id] || ""}
+                onChange={(e) => handleCommentInputChange(post.id, e.target.value)}
+                className="flex-grow h-9 text-sm"
+              />
+              <Button size="sm" onClick={() => handlePostComment(post.id)} disabled={!commentInputs[post.id]?.trim()}>
+                <Send className="w-4 h-4"/>
+              </Button>
+            </div>
+          )}
       </CardFooter>
     </Card>
   );
@@ -386,8 +475,8 @@ export default function SwayFeedPage() {
             <h1 className="text-3xl font-bold tracking-tight text-center text-primary">
               Artist Updates
             </h1>
-            {sortedMockPosts.length > 0 ? (
-              sortedMockPosts.map(renderPostCard)
+            {sortedAllPosts.length > 0 ? (
+              sortedAllPosts.map(renderPostCard)
             ) : (
               <p className="text-center text-muted-foreground py-10">No posts yet. Stay tuned!</p>
             )}
@@ -460,5 +549,4 @@ export default function SwayFeedPage() {
     </main>
   );
 }
-
     

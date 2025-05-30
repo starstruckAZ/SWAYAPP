@@ -5,11 +5,11 @@ import React, { useState, useEffect, useMemo, ReactNode } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter, useParams } from "next/navigation";
-import { Settings, Heart, MessageCircle, UserCircle, ExternalLink, Music, Home, PlusSquare, Tag, Layers, DollarSign, CreditCard, CheckCircle } from "lucide-react";
+import { Settings, Heart, MessageCircle, UserCircle, ExternalLink, Music, Home, PlusSquare, Tag, Layers, DollarSign, CreditCard, CheckCircle, Send } from "lucide-react";
 import { formatDistanceToNow } from 'date-fns';
 
 import { SwayLogo } from "@/components/icons/SwayLogo";
-import type { Post, AppUser, Fan as FanType, ArtistProfile, StreamingPlatform as StreamingPlatformType, UserAccount, ArtCategory, ThirdPartyPaymentLink } from "@/lib/types";
+import type { Post, AppUser, Fan as FanType, ArtistProfile, StreamingPlatform as StreamingPlatformType, UserAccount, ArtCategory, ThirdPartyPaymentLink, Comment } from "@/lib/types";
 import useLocalStorage from "@/hooks/use-local-storage";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardFooter, CardTitle, CardDescription } from "@/components/ui/card";
@@ -20,6 +20,7 @@ import { Leaderboard } from "@/components/fanlink/Leaderboard";
 import { SpotifyIcon } from '@/components/icons/SpotifyIcon'; 
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 
 const CURRENT_USER_KEY = "sway-currentUser";
 const ALL_USERS_KEY = "sway-users";
@@ -69,6 +70,7 @@ export default function ArtistProfilePage() {
   const [artistProfile, setArtistProfile] = useLocalStorage<ArtistProfile | null>(artistProfileKey || "sway-dummy-profile", null);
   const [artistPosts, setArtistPosts] = useLocalStorage<Post[]>(artistPostsKey || "sway-dummy-posts", []);
 
+  const [commentInputs, setCommentInputs] = useState<{[postId: string]: string}>({});
   const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
@@ -83,8 +85,6 @@ export default function ArtistProfilePage() {
   }, [currentUser]);
 
   useEffect(() => {
-    // No redirection if artist is viewing their own page or any artist page
-    // Only redirect if no user is logged in at all
     if (isMounted && !currentUser) {
       router.push('/login');
     }
@@ -152,40 +152,33 @@ export default function ArtistProfilePage() {
       return;
     }
 
-    // Simulate payment and subscription
     const fanId = fanUser.id;
-
-    // Update artist's subscribers
     const updatedArtistSubscribers = [...(artistProfile.subscribers || []), fanId];
     setArtistProfile(prev => prev ? ({ ...prev, subscribers: updatedArtistSubscribers }) : null);
 
-    // Update fan's subscriptions list
     const newSubscription = { artistId: artistProfile.artistId, subscribedDate: Date.now() };
     const updatedFanSubscriptions = [...(fanUser.subscriptions || []), newSubscription];
+    const pointsForSubscribing = 50;
 
     const updatedAllUsers = allUsers.map(u => 
-      u.id === fanId && u.role === 'fan' ? { ...u, subscriptions: updatedFanSubscriptions } : u
+      u.id === fanId && u.role === 'fan' ? { 
+        ...u, 
+        subscriptions: updatedFanSubscriptions,
+        points: ((u as FanType).points || 0) + pointsForSubscribing 
+      } : u
     );
     setAllUsers(updatedAllUsers);
     
     if (currentUser && currentUser.id === fanId && currentUser.role === 'fan') {
-      setCurrentUser(prev => prev ? ({ ...prev, subscriptions: updatedFanSubscriptions }) as AppUser : null);
+      setCurrentUser(prev => prev ? ({ 
+        ...prev, 
+        subscriptions: updatedFanSubscriptions,
+        points: (((prev as FanType).points || 0) + pointsForSubscribing)
+      }) as AppUser : null);
     }
     
-    toast({ title: "Subscribed! (Mock Payment)", description: `You've subscribed to ${artistProfile.name}. You earned 50 points!`});
-    
-    // Award points for subscribing
-    const pointsForSubscribing = 50;
-    const updatedAllUsersWithPoints = allUsers.map(u => 
-      u.id === fanId && u.role === 'fan' ? { ...u, points: ((u as FanType).points || 0) + pointsForSubscribing, subscriptions: updatedFanSubscriptions } : u
-    );
-    setAllUsers(updatedAllUsersWithPoints);
-    
-    if (currentUser && currentUser.id === fanId && currentUser.role === 'fan') {
-      setCurrentUser(prev => prev ? ({...prev, points: (((prev as FanType).points || 0) + pointsForSubscribing), subscriptions: updatedFanSubscriptions }) as AppUser : null);
-    }
+    toast({ title: "Subscribed! (Mock Payment)", description: `You've subscribed to ${artistProfile.name}. You earned ${pointsForSubscribing} points!`});
   };
-
 
   const handleLinkClick = (points: number, platformName: string) => {
     if (!fanUser) {
@@ -206,6 +199,51 @@ export default function ArtistProfilePage() {
       setCurrentUser(prev => prev ? ({...prev, points: (((prev as FanType).points || 0) + points) }) as AppUser : null);
     }
   };
+
+  const handleCommentInputChange = (postId: string, text: string) => {
+    setCommentInputs(prev => ({ ...prev, [postId]: text }));
+  };
+
+  const handlePostComment = (postId: string) => {
+    if (!fanUser) {
+      toast({ title: "Login Required", description: "Please login as a fan to comment.", variant: "destructive" });
+      return;
+    }
+    const commentText = commentInputs[postId]?.trim();
+    if (!commentText) {
+      toast({ title: "Empty Comment", description: "Cannot post an empty comment.", variant: "destructive" });
+      return;
+    }
+
+    const newComment: Comment = {
+      id: `comment_${Date.now()}_${Math.random().toString(36).substring(2,9)}`,
+      postId: postId,
+      fanId: fanUser.id,
+      fanName: fanUser.username,
+      text: commentText,
+      timestamp: Date.now(),
+    };
+
+    setArtistPosts(prevPosts => 
+      prevPosts.map(p => 
+        p.id === postId ? { ...p, comments: [...(p.comments || []), newComment] } : p
+      )
+    );
+    
+    handleCommentInputChange(postId, ""); // Clear input
+
+    const pointsForCommenting = 5;
+    const updatedAllUsers = allUsers.map(u => 
+      u.id === fanUser.id && u.role === 'fan' ? { ...u, points: ((u as FanType).points || 0) + pointsForCommenting } : u
+    );
+    setAllUsers(updatedAllUsers);
+    
+    if (currentUser && currentUser.id === fanUser.id && currentUser.role === 'fan') {
+      setCurrentUser(prev => prev ? ({...prev, points: (((prev as FanType).points || 0) + pointsForCommenting) }) as AppUser : null);
+    }
+
+    toast({ title: "Comment Posted!", description: `You earned ${pointsForCommenting} points.` });
+  };
   
   const streamingPlatforms: StreamingPlatformType[] = useMemo(() => {
     if (!artistProfile || !artistProfile.links) return [];
@@ -220,7 +258,7 @@ export default function ArtistProfilePage() {
   const leaderboardFans = useMemo(() => {
     return allUsers
       .filter(u => u.role === 'fan')
-      .map(u => u as FanType) // Cast to FanType
+      .map(u => u as FanType) 
       .sort((a,b) => (b.points || 0) - (a.points || 0))
       .slice(0,10);
   }, [allUsers]);
@@ -466,15 +504,51 @@ export default function ArtistProfilePage() {
                 </div>
               )}
             </CardContent>
-            <CardFooter className="pt-0 flex justify-between items-center text-muted-foreground">
-               <div className="flex items-center space-x-4">
-                  <Button variant="ghost" size="sm" className="flex items-center space-x-1 group hover:text-red-500">
-                      <Heart className="w-5 h-5 group-hover:fill-red-500" /> <span>{post.likes.length}</span>
-                  </Button>
-                  <Button variant="ghost" size="sm" className="flex items-center space-x-1 group hover:text-blue-500">
-                      <MessageCircle className="w-5 h-5 group-hover:fill-blue-500" /> <span>{post.comments.length}</span>
-                  </Button>
+            <CardFooter className="pt-0 flex flex-col items-start text-muted-foreground">
+               <div className="flex justify-between items-center w-full mb-3">
+                  <div className="flex items-center space-x-4">
+                      <Button variant="ghost" size="sm" className="flex items-center space-x-1 group hover:text-red-500">
+                          <Heart className="w-5 h-5 group-hover:fill-red-500" /> <span>{post.likes.length}</span>
+                      </Button>
+                      <Button variant="ghost" size="sm" className="flex items-center space-x-1 group hover:text-blue-500">
+                          <MessageCircle className="w-5 h-5 group-hover:fill-blue-500" /> <span>{(post.comments || []).length}</span>
+                      </Button>
+                   </div>
                </div>
+                {/* Comments Section */}
+                <div className="w-full space-y-3 mt-2">
+                  {(post.comments || []).sort((a,b) => a.timestamp - b.timestamp).map(comment => (
+                    <div key={comment.id} className="text-sm p-2 rounded-md bg-muted/30">
+                      <div className="flex items-center justify-between">
+                        <span className="font-semibold text-foreground/90">{comment.fanName}</span>
+                        <PostTimestampDisplay timestamp={comment.timestamp} />
+                      </div>
+                      <p className="text-foreground/80 whitespace-pre-wrap">{comment.text}</p>
+                    </div>
+                  ))}
+                  {(post.comments || []).length === 0 && <p className="text-xs text-muted-foreground">No comments yet.</p>}
+                </div>
+                
+                {/* Comment Input */}
+                {fanUser && (
+                  <div className="w-full flex items-center space-x-2 mt-3 pt-3 border-t border-border">
+                    <Avatar className="w-8 h-8">
+                      <AvatarImage src={undefined} alt={fanUser.username} data-ai-hint="user profile"/>
+                      <AvatarFallback className="text-xs">
+                          {fanUser.username?.substring(0,1).toUpperCase() || <UserCircle size={14}/>}
+                      </AvatarFallback>
+                    </Avatar>
+                    <Input 
+                      placeholder="Add a comment..." 
+                      value={commentInputs[post.id] || ""}
+                      onChange={(e) => handleCommentInputChange(post.id, e.target.value)}
+                      className="flex-grow h-9 text-sm"
+                    />
+                    <Button size="sm" onClick={() => handlePostComment(post.id)} disabled={!commentInputs[post.id]?.trim()}>
+                      <Send className="w-4 h-4"/>
+                    </Button>
+                  </div>
+                )}
             </CardFooter>
           </Card>
         ))}
