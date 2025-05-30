@@ -1,3 +1,4 @@
+
 "use client";
 
 import type { ChangeEvent } from 'react';
@@ -15,7 +16,7 @@ import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import useLocalStorage from '@/hooks/use-local-storage';
 import type { ArtistProfile, ArtistLink } from '@/lib/types';
-import { Trash2, PlusCircle, User, Upload, LinkIcon, Save, Home } from 'lucide-react';
+import { Trash2, PlusCircle, User, Upload, Link as LinkIcon, Save, Home } from 'lucide-react'; // Added Link from lucide-react and renamed to LinkIcon
 
 const ARTIST_PROFILE_KEY = "fanlinkhub-artistProfile";
 
@@ -108,7 +109,7 @@ export default function ArtistAdminPage() {
       title: "Profile Saved",
       description: "Your artist profile has been updated.",
     });
-    router.push('/'); // Optional: redirect to home page after save
+    // router.push('/'); // Optional: redirect to home page after save
   };
 
   return (
