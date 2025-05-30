@@ -5,14 +5,16 @@ import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Settings, Heart, MessageCircle, UserCircle } from "lucide-react";
+import { Settings, Heart, MessageCircle, UserCircle, List, BarChart3, Users } from "lucide-react";
 import { formatDistanceToNow } from 'date-fns';
+
 import { TuneSparkLogo } from "@/components/icons/TuneSparkLogo";
-import type { Post, AppUser, Fan as FanType, UserAccount } from "@/lib/types";
+import type { Post, AppUser, Fan as FanType } from "@/lib/types";
 import useLocalStorage from "@/hooks/use-local-storage";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardFooter } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const CURRENT_USER_KEY = "tunespark-currentUser";
 
@@ -20,7 +22,7 @@ const CURRENT_USER_KEY = "tunespark-currentUser";
 const mockPosts: Post[] = [
   {
     id: 'mockpost1',
-    artistId: 'artistMock1', // Added
+    artistId: 'artistMock1',
     artistName: 'The Groovy Group',
     artistProfilePictureUrl: 'https://placehold.co/100x100.png?text=GG',
     message: 'Excited to announce our new tour dates! Coming to a city near you. Check our website for details. 🎶🎸 #NewTour #LiveMusic',
@@ -33,7 +35,7 @@ const mockPosts: Post[] = [
   },
   {
     id: 'mockpost2',
-    artistId: 'artistMock2', // Added
+    artistId: 'artistMock2',
     artistName: 'Synthwave Sonata',
     artistProfilePictureUrl: 'https://placehold.co/100x100.png?text=SS',
     message: 'Studio vibes today! Working on some new tracks. What kind of sounds are you hoping to hear on the next album? 🤔🎧',
@@ -44,7 +46,7 @@ const mockPosts: Post[] = [
   },
   {
     id: 'mockpost3',
-    artistId: 'artistMock3', // Added
+    artistId: 'artistMock3',
     artistName: 'Acoustic Dreams',
     // No artist profile pic
     message: 'Just released a new acoustic cover on YouTube! Link in bio. Let me know what you think! ❤️',
@@ -69,11 +71,15 @@ const mockPosts: Post[] = [
   },
 ];
 
+// Mock list of artist IDs the current fan is following for "Latest Updates" tab
+const MOCK_FOLLOWED_ARTIST_IDS = ['artistMock1', 'artistMock3'];
+
 
 export default function TuneSparkFeedPage() {
   const router = useRouter();
   const [currentUser, setCurrentUser] = useLocalStorage<AppUser | null>(CURRENT_USER_KEY, null);
   const [isMounted, setIsMounted] = useState(false);
+  const [activeTab, setActiveTab] = useState("feed");
 
   useEffect(() => {
     setIsMounted(true);
@@ -99,7 +105,7 @@ export default function TuneSparkFeedPage() {
           <div className="flex justify-center my-6">
             <TuneSparkLogo />
           </div>
-          <p className="text-center text-xl mt-4">Loading TuneSpark feed...</p>
+          <p className="text-center text-xl mt-4">Loading TuneSpark...</p>
           <div className="animate-pulse bg-card p-6 rounded-lg h-60 w-full mt-8"></div> 
         </div>
       </div>
@@ -108,10 +114,66 @@ export default function TuneSparkFeedPage() {
   
   const settingsLink = currentUser?.role === 'artist' ? "/artist-admin" : "/login";
 
+  const sortedMockPosts = useMemo(() => [...mockPosts].sort((a,b) => b.timestamp - a.timestamp), []);
+  
+  const followedPosts = useMemo(() => {
+    if (fanUser) {
+      return sortedMockPosts.filter(post => MOCK_FOLLOWED_ARTIST_IDS.includes(post.artistId));
+    }
+    return [];
+  }, [fanUser, sortedMockPosts]);
+
+  const renderPostCard = (post: Post) => (
+    <Card key={post.id} className="w-full shadow-lg overflow-hidden">
+      <CardHeader>
+        <div className="flex items-center space-x-3">
+          <Avatar className="w-10 h-10 border">
+            <AvatarImage src={post.artistProfilePictureUrl} alt={post.artistName} data-ai-hint="artist profile"/>
+            <AvatarFallback>
+              {post.artistName?.substring(0,1).toUpperCase() || <UserCircle size={20}/>}
+            </AvatarFallback>
+          </Avatar>
+          <div>
+            <Link href={`/artist/${post.artistId}`}>
+              <p className="font-semibold text-foreground hover:underline cursor-pointer">{post.artistName}</p>
+            </Link>
+            <p className="text-xs text-muted-foreground">
+              {formatDistanceToNow(new Date(post.timestamp), { addSuffix: true })}
+            </p>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent className="pt-0">
+        <p className="text-foreground whitespace-pre-wrap mb-3">{post.message}</p>
+        {post.photoDataUrl && (
+          <div className="my-3 rounded-lg overflow-hidden border aspect-video relative">
+            <Image 
+              src={post.photoDataUrl} 
+              alt={`Post image by ${post.artistName}`} 
+              fill 
+              className="object-cover" 
+              data-ai-hint="post image social"
+              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 600px"
+            />
+          </div>
+        )}
+      </CardContent>
+      <CardFooter className="pt-0 flex justify-between items-center text-muted-foreground">
+          <div className="flex items-center space-x-4">
+            <Button variant="ghost" size="sm" className="flex items-center space-x-1 group hover:text-red-500">
+                <Heart className="w-5 h-5 group-hover:fill-red-500" /> <span>{post.likes.length}</span>
+            </Button>
+            <Button variant="ghost" size="sm" className="flex items-center space-x-1 group hover:text-blue-500">
+                <MessageCircle className="w-5 h-5 group-hover:fill-blue-500" /> <span>{post.comments.length}</span>
+            </Button>
+          </div>
+      </CardFooter>
+    </Card>
+  );
 
   return (
     <main className="flex flex-col items-center min-h-screen p-4 md:p-8 bg-background text-foreground font-sans">
-      <div className="w-full max-w-2xl mx-auto space-y-8">
+      <div className="w-full max-w-2xl mx-auto space-y-6">
         <header className="text-center py-6 relative">
           <div className="flex justify-center">
             <TuneSparkLogo />
@@ -135,63 +197,59 @@ export default function TuneSparkFeedPage() {
           )}
         </header>
 
-        <h1 className="text-3xl font-bold tracking-tight text-center text-primary mb-6">
-          Artist Updates
-        </h1>
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <TabsList className="grid w-full grid-cols-3 mb-6">
+            <TabsTrigger value="feed" className="py-3 text-base">
+              <List className="mr-2" /> Feed
+            </TabsTrigger>
+            <TabsTrigger value="updates" className="py-3 text-base">
+              <Users className="mr-2" /> Following
+            </TabsTrigger>
+            <TabsTrigger value="chart" className="py-3 text-base">
+              <BarChart3 className="mr-2" /> Chart
+            </TabsTrigger>
+          </TabsList>
+          
+          <TabsContent value="feed" className="space-y-6">
+            <h1 className="text-3xl font-bold tracking-tight text-center text-primary">
+              Artist Updates
+            </h1>
+            {sortedMockPosts.length > 0 ? (
+              sortedMockPosts.map(renderPostCard)
+            ) : (
+              <p className="text-center text-muted-foreground py-10">No posts yet. Stay tuned!</p>
+            )}
+          </TabsContent>
 
-        {mockPosts.sort((a,b) => b.timestamp - a.timestamp).map(post => (
-          <Card key={post.id} className="w-full shadow-lg overflow-hidden">
-            <CardHeader>
-              <div className="flex items-center space-x-3">
-                <Avatar className="w-10 h-10 border">
-                  <AvatarImage src={post.artistProfilePictureUrl} alt={post.artistName} data-ai-hint="artist profile"/>
-                  <AvatarFallback>
-                    {post.artistName?.substring(0,1).toUpperCase() || <UserCircle size={20}/>}
-                  </AvatarFallback>
-                </Avatar>
-                <div>
-                  <Link href={`/artist/${post.artistId}`}>
-                    <p className="font-semibold text-foreground hover:underline cursor-pointer">{post.artistName}</p>
-                  </Link>
-                  <p className="text-xs text-muted-foreground">
-                    {formatDistanceToNow(new Date(post.timestamp), { addSuffix: true })}
-                  </p>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <p className="text-foreground whitespace-pre-wrap mb-3">{post.message}</p>
-              {post.photoDataUrl && (
-                <div className="my-3 rounded-lg overflow-hidden border aspect-video relative">
-                  <Image 
-                    src={post.photoDataUrl} 
-                    alt={`Post image by ${post.artistName}`} 
-                    fill 
-                    className="object-cover" 
-                    data-ai-hint="post image content social"
-                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 600px"
-                  />
-                </div>
-              )}
-            </CardContent>
-            <CardFooter className="pt-0 flex justify-between items-center text-muted-foreground">
-               <div className="flex items-center space-x-4">
-                  <Button variant="ghost" size="sm" className="flex items-center space-x-1 group hover:text-red-500">
-                      <Heart className="w-5 h-5 group-hover:fill-red-500" /> <span>{post.likes.length}</span>
-                  </Button>
-                  <Button variant="ghost" size="sm" className="flex items-center space-x-1 group hover:text-blue-500">
-                      <MessageCircle className="w-5 h-5 group-hover:fill-blue-500" /> <span>{post.comments.length}</span>
-                  </Button>
-               </div>
-               {/* Future: Add comment input or view all comments link here */}
-            </CardFooter>
-          </Card>
-        ))}
+          <TabsContent value="updates" className="space-y-6">
+             <h1 className="text-3xl font-bold tracking-tight text-center text-primary">
+              Following
+            </h1>
+            {!fanUser && (
+              <p className="text-center text-muted-foreground py-10">Login as a fan to see updates from artists you follow.</p>
+            )}
+            {fanUser && followedPosts.length > 0 && (
+              followedPosts.map(renderPostCard)
+            )}
+            {fanUser && followedPosts.length === 0 && (
+               <p className="text-center text-muted-foreground py-10">You're not following any artists yet, or they haven't posted. Explore the main feed!</p>
+            )}
+          </TabsContent>
+
+          <TabsContent value="chart">
+            <h1 className="text-3xl font-bold tracking-tight text-center text-primary">
+              Charts
+            </h1>
+            <Card className="mt-6">
+              <CardContent className="pt-6">
+                <p className="text-center text-muted-foreground py-10">
+                  Fan charts and leaderboards are coming soon!
+                </p>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
         
-        {mockPosts.length === 0 && (
-          <p className="text-center text-muted-foreground py-10">No posts yet. Stay tuned!</p>
-        )}
-
         <footer className="text-center py-8 text-muted-foreground">
           <p>&copy; {new Date().getFullYear()} TuneSpark. Spark your connection.</p>
         </footer>
@@ -199,6 +257,4 @@ export default function TuneSparkFeedPage() {
     </main>
   );
 }
-    
-
     
