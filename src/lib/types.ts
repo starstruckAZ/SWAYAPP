@@ -79,6 +79,17 @@ export const ART_CATEGORIES = [
 
 export type ArtCategory = typeof ART_CATEGORIES[number];
 
+export interface PollOption {
+  id: string;
+  text: string;
+  votes: string[]; // Array of fan UserAccount ids
+}
+
+export interface Poll {
+  question: string;
+  options: PollOption[];
+}
+
 export interface Post {
   id: string;
   artistId: string; // Links to UserAccount id
@@ -91,6 +102,7 @@ export interface Post {
   comments: Comment[];
   hashtags?: string[];
   categories?: ArtCategory[];
+  poll?: Poll;
 }
 
 export type NewsCategory = 

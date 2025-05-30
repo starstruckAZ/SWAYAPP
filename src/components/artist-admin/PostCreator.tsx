@@ -4,7 +4,7 @@
 import type { ChangeEvent } from 'react';
 import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
-import { useForm, type SubmitHandler } from "react-hook-form";
+import { useForm, type SubmitHandler, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
@@ -14,9 +14,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import useLocalStorage from '@/hooks/use-local-storage';
-import type { Post, ArtCategory } from '@/lib/types';
+import type { Post, ArtCategory, Poll, PollOption } from '@/lib/types';
 import { ART_CATEGORIES } from '@/lib/types';
-import { Send, ImagePlus, Loader2, Tag, Layers } from 'lucide-react';
+import { Send, ImagePlus, Loader2, Tag, Layers, PlusCircle, Trash2, HelpCircle } from 'lucide-react';
+
+const pollOptionSchema = z.object({
+  text: z.string().min(1, "Option text cannot be empty.").max(100, "Option text is too long"),
+});
 
 const postSchema = z.object({
   message: z.string().min(1, "Message cannot be empty.").max(500, "Message is too long."),
@@ -25,6 +29,33 @@ const postSchema = z.object({
     .refine(files => !files || files.length === 0 || (files?.[0]?.size <= 2 * 1024 * 1024), "Photo must be less than 2MB."),
   hashtags: z.string().optional(),
   categories: z.array(z.string()).optional(),
+  includePoll: z.boolean().optional(),
+  pollQuestion: z.string().optional(),
+  pollOptions: z.array(pollOptionSchema).optional(),
+}).superRefine((data, ctx) => {
+  if (data.includePoll) {
+    if (!data.pollQuestion || data.pollQuestion.trim() === "") {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["pollQuestion"],
+        message: "Poll question is required when poll is included.",
+      });
+    }
+    if (!data.pollOptions || data.pollOptions.length < 2) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["pollOptions"],
+        message: "A poll must have at least 2 options.",
+      });
+    }
+    if (data.pollOptions && data.pollOptions.length > 4) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["pollOptions"],
+        message: "A poll cannot have more than 4 options.",
+      });
+    }
+  }
 });
 
 type PostFormData = z.infer<typeof postSchema>;
@@ -49,11 +80,20 @@ export function PostCreator({ currentArtistId, currentArtistName, currentArtistP
       photo: undefined,
       hashtags: "",
       categories: [],
+      includePoll: false,
+      pollQuestion: "",
+      pollOptions: [{ text: "" }, { text: "" }],
     }
+  });
+
+  const { fields: pollOptionFields, append: appendPollOption, remove: removePollOption } = useFieldArray({
+    control,
+    name: "pollOptions"
   });
 
   const photoFile = watch("photo");
   const selectedCategories = watch("categories") || [];
+  const includePoll = watch("includePoll");
 
   useEffect(() => {
     if (photoFile && photoFile.length > 0) {
@@ -116,6 +156,18 @@ export function PostCreator({ currentArtistId, currentArtistName, currentArtistP
 
     const finalHashtags = parseHashtags(data.hashtags);
 
+    let pollData: Poll | undefined = undefined;
+    if (data.includePoll && data.pollQuestion && data.pollOptions && data.pollOptions.length >= 2) {
+      pollData = {
+        question: data.pollQuestion,
+        options: data.pollOptions.map((opt, index) => ({
+          id: `opt_${Date.now()}_${index}`,
+          text: opt.text,
+          votes: [],
+        })),
+      };
+    }
+
     const newPost: Post = {
       id: `post_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
       artistId: currentArtistId,
@@ -128,6 +180,7 @@ export function PostCreator({ currentArtistId, currentArtistName, currentArtistP
       comments: [],
       hashtags: finalHashtags,
       categories: data.categories as ArtCategory[],
+      poll: pollData,
     };
 
     setStoredPosts(prevPosts => [newPost, ...prevPosts].sort((a, b) => b.timestamp - a.timestamp));
@@ -135,7 +188,8 @@ export function PostCreator({ currentArtistId, currentArtistName, currentArtistP
       title: "Post Created!",
       description: "Your new post has been shared.",
     });
-    reset();
+    reset(); // Resets to defaultValues
+    setValue("pollOptions", [{ text: "" }, { text: "" }]); // Explicitly reset pollOptions due to useFieldArray
     setPhotoPreview(null);
     const photoInput = document.getElementById('postPhoto') as HTMLInputElement | null;
     if (photoInput) {
@@ -204,6 +258,69 @@ export function PostCreator({ currentArtistId, currentArtistName, currentArtistP
           ))}
         </div>
         {errors.categories && <p className="text-destructive text-sm mt-1">{errors.categories.message}</p>}
+      </div>
+
+      {/* Poll Section */}
+      <div className="space-y-4 p-4 border rounded-md">
+        <div className="flex items-center space-x-2">
+          <Checkbox
+            id="includePoll"
+            {...register("includePoll")}
+            checked={includePoll}
+          />
+          <Label htmlFor="includePoll" className="text-lg font-medium">Include a Poll?</Label>
+        </div>
+
+        {includePoll && (
+          <div className="space-y-4 pl-6">
+            <div>
+              <Label htmlFor="pollQuestion" className="text-md flex items-center"><HelpCircle className="mr-2 opacity-70 h-4 w-4"/>Poll Question</Label>
+              <Input
+                id="pollQuestion"
+                {...register("pollQuestion")}
+                placeholder="What do you want to ask?"
+                className="mt-1"
+              />
+              {errors.pollQuestion && <p className="text-destructive text-sm mt-1">{errors.pollQuestion.message}</p>}
+            </div>
+            
+            <div>
+              <Label className="text-md">Poll Options (2-4 options)</Label>
+              {pollOptionFields.map((field, index) => (
+                <div key={field.id} className="flex items-center space-x-2 mt-2">
+                  <Input
+                    {...register(`pollOptions.${index}.text`)}
+                    placeholder={`Option ${index + 1}`}
+                    className="flex-grow"
+                  />
+                  {pollOptionFields.length > 2 && (
+                    <Button type="button" variant="ghost" size="icon" onClick={() => removePollOption(index)} aria-label="Remove option">
+                      <Trash2 className="w-4 h-4 text-destructive" />
+                    </Button>
+                  )}
+                </div>
+              ))}
+              {errors.pollOptions && !errors.pollOptions.root && errors.pollOptions.length && errors.pollOptions.map((err, index) => 
+                err?.text ? <p key={index} className="text-destructive text-sm mt-1">{err.text.message}</p> : null
+              )}
+              {errors.pollOptions?.root && <p className="text-destructive text-sm mt-1">{errors.pollOptions.root.message}</p>}
+              {errors.pollOptions && typeof errors.pollOptions.message === 'string' && <p className="text-destructive text-sm mt-1">{errors.pollOptions.message}</p>}
+
+
+              {pollOptionFields.length < 4 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => appendPollOption({ text: "" })}
+                  className="mt-2"
+                >
+                  <PlusCircle className="mr-2 h-4 w-4" /> Add Option
+                </Button>
+              )}
+            </div>
+          </div>
+        )}
       </div>
       
       <Button type="submit" className="w-full text-lg py-3" disabled={isSubmitting}>
