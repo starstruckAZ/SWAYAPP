@@ -10,7 +10,7 @@ import { ArtistInfo } from "@/components/fanlink/ArtistInfo";
 import { StreamingLinks } from "@/components/fanlink/StreamingLinks";
 import { Leaderboard } from "@/components/fanlink/Leaderboard";
 import { SpotifyIcon } from "@/components/icons/SpotifyIcon";
-import type { Fan, StreamingPlatform, ArtistProfile, Post } from "@/lib/types"; // Added Post
+import type { Fan, StreamingPlatform, ArtistProfile, Post } from "@/lib/types";
 import useLocalStorage from "@/hooks/use-local-storage";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
@@ -34,9 +34,8 @@ const FAN_POINTS_KEY = "fanlinkhub-fanPoints";
 const LEADERBOARD_KEY = "fanlinkhub-leaderboard";
 const FAN_NAME_KEY = "fanlinkhub-fanName";
 const ARTIST_PROFILE_KEY = "fanlinkhub-artistProfile";
-const ARTIST_POSTS_KEY = "fanlinkhub-artistPosts"; // Key for storing posts
+const ARTIST_POSTS_KEY = "fanlinkhub-artistPosts";
 
-// Helper to get icon for a platform
 const getPlatformIcon = (platformName: string): React.ReactNode => {
   const lowerCaseName = platformName.toLowerCase();
   if (lowerCaseName.includes("spotify")) {
@@ -49,9 +48,9 @@ const getPlatformIcon = (platformName: string): React.ReactNode => {
     return <Youtube className="w-7 h-7" />;
   }
   if (lowerCaseName.includes("soundcloud")) {
-    return <Music2 className="w-7 h-7" />; 
+    return <Music2 className="w-7 h-7" />;
   }
-  return <LinkIconLucide className="w-7 h-7" />; 
+  return <LinkIconLucide className="w-7 h-7" />;
 };
 
 
@@ -61,7 +60,7 @@ export default function FanLinkHubPage() {
   const [fanPoints, setFanPoints] = useLocalStorage<number>(FAN_POINTS_KEY, 0);
   const [leaderboard, setLeaderboard] = useLocalStorage<Fan[]>(LEADERBOARD_KEY, []);
   const [artistProfile, setArtistProfile] = useLocalStorage<ArtistProfile | null>(ARTIST_PROFILE_KEY, null);
-  const [artistPosts, setArtistPosts] = useLocalStorage<Post[]>(ARTIST_POSTS_KEY, []); // Load posts
+  const [artistPosts, setArtistPosts] = useLocalStorage<Post[]>(ARTIST_POSTS_KEY, []);
   
   const [isMounted, setIsMounted] = useState(false);
   const [tempFanName, setTempFanName] = useState("");
@@ -159,7 +158,7 @@ export default function FanLinkHubPage() {
           <div className="animate-pulse bg-card p-6 rounded-lg h-40 w-full"></div> 
           <div className="animate-pulse bg-card p-6 rounded-lg h-48 w-full"></div>
           <div className="animate-pulse bg-card p-6 rounded-lg h-64 w-full"></div>
-          <div className="animate-pulse bg-card p-6 rounded-lg h-80 w-full mt-8"></div> {/* Placeholder for posts */}
+          <div className="animate-pulse bg-card p-6 rounded-lg h-80 w-full mt-8"></div>
         </div>
       </div>
     );
@@ -189,15 +188,14 @@ export default function FanLinkHubPage() {
 
         <StreamingLinks platforms={streamingPlatforms} onLinkClick={handleLinkClick} />
 
-        {/* Artist Posts Section */}
         {artistPosts.length > 0 && (
           <Card className="w-full shadow-lg">
             <CardHeader>
               <CardTitle className="text-2xl">Artist Updates</CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
-              {artistPosts.map(post => (
-                <Card key={post.id} className="bg-card-foreground/5 p-4 rounded-lg">
+              {artistPosts.sort((a,b) => b.timestamp - a.timestamp).map(post => ( // Sort posts by newest first
+                <Card key={post.id} className="bg-card-foreground/5 p-4 rounded-lg shadow-md">
                   <CardHeader className="p-0 mb-3">
                     <div className="flex items-center space-x-3">
                       <Avatar className="w-10 h-10 border">
@@ -224,15 +222,15 @@ export default function FanLinkHubPage() {
                   </CardContent>
                   <CardFooter className="p-0 mt-3 flex justify-between items-center text-muted-foreground">
                      <div className="flex items-center space-x-4">
-                        <Button variant="ghost" size="sm" className="flex items-center space-x-1 group">
-                            <Heart className="w-5 h-5 group-hover:fill-red-500 group-hover:text-red-500" /> <span>{post.likes.length}</span>
+                        <Button variant="ghost" size="sm" className="flex items-center space-x-1 group hover:text-red-500">
+                            <Heart className="w-5 h-5 group-hover:fill-red-500" /> <span>{post.likes.length}</span>
                         </Button>
-                        <Button variant="ghost" size="sm" className="flex items-center space-x-1 group">
-                            <MessageCircle className="w-5 h-5 group-hover:fill-blue-500 group-hover:text-blue-500" /> <span>{post.comments.length}</span>
+                        <Button variant="ghost" size="sm" className="flex items-center space-x-1 group hover:text-blue-500">
+                            <MessageCircle className="w-5 h-5 group-hover:fill-blue-500" /> <span>{post.comments.length}</span>
                         </Button>
                      </div>
-                     {/* <Button variant="ghost" size="sm" className="flex items-center space-x-1 group">
-                        <Share2 className="w-5 h-5 group-hover:text-primary"/> <span>Share</span>
+                     {/* <Button variant="ghost" size="sm" className="flex items-center space-x-1 group hover:text-primary">
+                        <Share2 className="w-5 h-5"/> <span>Share</span>
                      </Button> */}
                   </CardFooter>
                 </Card>
