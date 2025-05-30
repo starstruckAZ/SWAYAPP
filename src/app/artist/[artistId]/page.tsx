@@ -5,11 +5,11 @@ import React, { useState, useEffect, useMemo, ReactNode } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter, useParams } from "next/navigation";
-import { Settings, Heart, MessageCircle, UserCircle, ExternalLink, Music, Home, PlusSquare, Tag, Layers, DollarSign, CreditCard, CheckCircle, Send } from "lucide-react";
+import { Settings, Heart, MessageCircle, UserCircle, ExternalLink, Music, Home, PlusSquare, Tag, Layers, DollarSign, CreditCard, CheckCircle, Send, Check } from "lucide-react";
 import { formatDistanceToNow } from 'date-fns';
 
 import { SwayLogo } from "@/components/icons/SwayLogo";
-import type { Post, AppUser, Fan as FanType, ArtistProfile, StreamingPlatform as StreamingPlatformType, UserAccount, ArtCategory, ThirdPartyPaymentLink, Comment } from "@/lib/types";
+import type { Post, AppUser, Fan as FanType, ArtistProfile, StreamingPlatform as StreamingPlatformType, UserAccount, ArtCategory, ThirdPartyPaymentLink, Comment, PollOption } from "@/lib/types";
 import useLocalStorage from "@/hooks/use-local-storage";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardFooter, CardTitle, CardDescription } from "@/components/ui/card";
@@ -21,6 +21,8 @@ import { SpotifyIcon } from '@/components/icons/SpotifyIcon';
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { Progress } from "@/components/ui/progress";
+
 
 const CURRENT_USER_KEY = "sway-currentUser";
 const ALL_USERS_KEY = "sway-users";
@@ -244,6 +246,45 @@ export default function ArtistProfilePage() {
 
     toast({ title: "Comment Posted!", description: `You earned ${pointsForCommenting} points.` });
   };
+
+  const handlePollVote = (postId: string, optionId: string) => {
+    if (!fanUser) {
+      toast({ title: "Login Required", description: "Please login as a fan to vote.", variant: "destructive" });
+      return;
+    }
+
+    setArtistPosts(prevPosts => 
+      prevPosts.map(p => {
+        if (p.id === postId && p.poll) {
+          const hasVoted = p.poll.options.some(opt => opt.votes.includes(fanUser.id));
+          if (hasVoted) {
+            toast({ title: "Already Voted", description: "You have already voted in this poll.", variant: "default" });
+            return p;
+          }
+
+          const updatedOptions = p.poll.options.map(opt => 
+            opt.id === optionId 
+              ? { ...opt, votes: [...opt.votes, fanUser.id] }
+              : opt
+          );
+          
+          const pointsForVoting = 3;
+          const updatedAllUsers = allUsers.map(u => 
+            u.id === fanUser.id && u.role === 'fan' ? { ...u, points: ((u as FanType).points || 0) + pointsForVoting } : u
+          );
+          setAllUsers(updatedAllUsers);
+          
+          if (currentUser && currentUser.id === fanUser.id && currentUser.role === 'fan') {
+            setCurrentUser(prev => prev ? ({...prev, points: (((prev as FanType).points || 0) + pointsForVoting) }) as AppUser : null);
+          }
+          toast({ title: "Vote Cast!", description: `You earned ${pointsForVoting} points for voting.` });
+
+          return { ...p, poll: { ...p.poll, options: updatedOptions } };
+        }
+        return p;
+      })
+    );
+  };
   
   const streamingPlatforms: StreamingPlatformType[] = useMemo(() => {
     if (!artistProfile || !artistProfile.links) return [];
@@ -453,105 +494,149 @@ export default function ArtistProfilePage() {
           Posts by {artistProfile.name}
         </h2>
 
-        {artistPosts.sort((a,b) => b.timestamp - a.timestamp).map(post => (
-          <Card key={post.id} className="w-full shadow-lg overflow-hidden">
-            <CardHeader>
-              <div className="flex items-center space-x-3">
-                <Avatar className="w-10 h-10 border">
-                  <AvatarImage src={post.artistProfilePictureUrl || artistProfile.profilePictureDataUrl} alt={post.artistName} data-ai-hint="artist profile"/>
-                  <AvatarFallback>
-                    {post.artistName?.substring(0,1).toUpperCase() || <UserCircle size={20}/>}
-                  </AvatarFallback>
-                </Avatar>
-                <div>
-                  <p className="font-semibold text-foreground">{post.artistName}</p>
-                  <PostTimestampDisplay timestamp={post.timestamp} />
+        {artistPosts.sort((a,b) => b.timestamp - a.timestamp).map(post => {
+          const fanHasVotedInPoll = fanUser && post.poll ? post.poll.options.some(opt => opt.votes.includes(fanUser.id)) : false;
+          const totalPollVotes = post.poll ? post.poll.options.reduce((sum, opt) => sum + opt.votes.length, 0) : 0;
+
+          return (
+            <Card key={post.id} className="w-full shadow-lg overflow-hidden">
+              <CardHeader>
+                <div className="flex items-center space-x-3">
+                  <Avatar className="w-10 h-10 border">
+                    <AvatarImage src={post.artistProfilePictureUrl || artistProfile.profilePictureDataUrl} alt={post.artistName} data-ai-hint="artist profile"/>
+                    <AvatarFallback>
+                      {post.artistName?.substring(0,1).toUpperCase() || <UserCircle size={20}/>}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <p className="font-semibold text-foreground">{post.artistName}</p>
+                    <PostTimestampDisplay timestamp={post.timestamp} />
+                  </div>
                 </div>
-              </div>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <p className="text-foreground whitespace-pre-wrap mb-3">{post.message}</p>
-              {post.photoDataUrl && (
-                <div className="my-3 rounded-lg overflow-hidden border aspect-video relative">
-                  <Image 
-                    src={post.photoDataUrl} 
-                    alt={`Post image by ${post.artistName}`} 
-                    fill 
-                    className="object-cover" 
-                    data-ai-hint="post image content social"
-                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 600px"
-                  />
-                </div>
-              )}
-              {((post.categories && post.categories.length > 0) || (post.hashtags && post.hashtags.length > 0)) && (
-                <div className="my-3 space-y-2">
-                  {post.categories && post.categories.length > 0 && (
-                    <div className="flex flex-wrap gap-2 items-center">
-                      <Layers className="w-4 h-4 text-muted-foreground" />
-                      {post.categories.map(category => (
-                        <Badge key={category} variant="secondary" className="text-xs">{category}</Badge>
-                      ))}
-                    </div>
-                  )}
-                  {post.hashtags && post.hashtags.length > 0 && (
-                    <div className="flex flex-wrap gap-2 items-center">
-                      <Tag className="w-4 h-4 text-muted-foreground" />
-                      {post.hashtags.map(tag => (
-                        <Badge key={tag} variant="outline" className="text-xs">{tag}</Badge>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-            </CardContent>
-            <CardFooter className="pt-0 flex flex-col items-start text-muted-foreground">
-               <div className="flex justify-between items-center w-full mb-3">
-                  <div className="flex items-center space-x-4">
-                      <Button variant="ghost" size="sm" className="flex items-center space-x-1 group hover:text-red-500">
-                          <Heart className="w-5 h-5 group-hover:fill-red-500" /> <span>{post.likes.length}</span>
-                      </Button>
-                      <Button variant="ghost" size="sm" className="flex items-center space-x-1 group hover:text-blue-500">
-                          <MessageCircle className="w-5 h-5 group-hover:fill-blue-500" /> <span>{(post.comments || []).length}</span>
-                      </Button>
-                   </div>
-               </div>
-                {/* Comments Section */}
-                <div className="w-full space-y-3 mt-2">
-                  {(post.comments || []).sort((a,b) => a.timestamp - b.timestamp).map(comment => (
-                    <div key={comment.id} className="text-sm p-2 rounded-md bg-muted/30">
-                      <div className="flex items-center justify-between">
-                        <span className="font-semibold text-foreground/90">{comment.fanName}</span>
-                        <PostTimestampDisplay timestamp={comment.timestamp} />
-                      </div>
-                      <p className="text-foreground/80 whitespace-pre-wrap">{comment.text}</p>
-                    </div>
-                  ))}
-                  {(post.comments || []).length === 0 && <p className="text-xs text-muted-foreground">No comments yet.</p>}
-                </div>
-                
-                {/* Comment Input */}
-                {fanUser && (
-                  <div className="w-full flex items-center space-x-2 mt-3 pt-3 border-t border-border">
-                    <Avatar className="w-8 h-8">
-                      <AvatarImage src={undefined} alt={fanUser.username} data-ai-hint="user profile"/>
-                      <AvatarFallback className="text-xs">
-                          {fanUser.username?.substring(0,1).toUpperCase() || <UserCircle size={14}/>}
-                      </AvatarFallback>
-                    </Avatar>
-                    <Input 
-                      placeholder="Add a comment..." 
-                      value={commentInputs[post.id] || ""}
-                      onChange={(e) => handleCommentInputChange(post.id, e.target.value)}
-                      className="flex-grow h-9 text-sm"
+              </CardHeader>
+              <CardContent className="pt-0">
+                <p className="text-foreground whitespace-pre-wrap mb-3">{post.message}</p>
+                {post.photoDataUrl && (
+                  <div className="my-3 rounded-lg overflow-hidden border aspect-video relative">
+                    <Image 
+                      src={post.photoDataUrl} 
+                      alt={`Post image by ${post.artistName}`} 
+                      fill 
+                      className="object-cover" 
+                      data-ai-hint="post image content social"
+                      sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 600px"
                     />
-                    <Button size="sm" onClick={() => handlePostComment(post.id)} disabled={!commentInputs[post.id]?.trim()}>
-                      <Send className="w-4 h-4"/>
-                    </Button>
                   </div>
                 )}
-            </CardFooter>
-          </Card>
-        ))}
+
+                {post.poll && (
+                  <div className="my-4 p-4 border rounded-md bg-muted/30">
+                    <h4 className="font-semibold text-foreground mb-3">{post.poll.question}</h4>
+                    <div className="space-y-2">
+                      {post.poll.options.map(option => {
+                        const percentage = totalPollVotes > 0 ? (option.votes.length / totalPollVotes) * 100 : 0;
+                        const fanVotedForThisOption = fanUser && option.votes.includes(fanUser.id);
+
+                        return (
+                          <div key={option.id}>
+                            {!fanHasVotedInPoll && fanUser ? (
+                              <Button 
+                                variant="outline" 
+                                className="w-full justify-start text-left h-auto py-2"
+                                onClick={() => handlePollVote(post.id, option.id)}
+                              >
+                                {option.text}
+                              </Button>
+                            ) : (
+                              <div className="p-2 rounded-md border bg-background/70">
+                                <div className="flex justify-between items-center text-sm mb-1">
+                                  <span className={`flex items-center ${fanVotedForThisOption ? 'font-bold text-primary' : 'text-foreground/90'}`}>
+                                    {option.text}
+                                    {fanVotedForThisOption && <Check className="w-4 h-4 ml-2 text-primary"/>}
+                                  </span>
+                                  <span className="text-muted-foreground">{percentage.toFixed(0)}% ({option.votes.length})</span>
+                                </div>
+                                <Progress value={percentage} className="h-2" />
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                    {!fanUser && <p className="text-xs text-muted-foreground mt-2">Login as a fan to vote.</p>}
+                  </div>
+                )}
+
+                {((post.categories && post.categories.length > 0) || (post.hashtags && post.hashtags.length > 0)) && (
+                  <div className="my-3 space-y-2">
+                    {post.categories && post.categories.length > 0 && (
+                      <div className="flex flex-wrap gap-2 items-center">
+                        <Layers className="w-4 h-4 text-muted-foreground" />
+                        {post.categories.map(category => (
+                          <Badge key={category} variant="secondary" className="text-xs">{category}</Badge>
+                        ))}
+                      </div>
+                    )}
+                    {post.hashtags && post.hashtags.length > 0 && (
+                      <div className="flex flex-wrap gap-2 items-center">
+                        <Tag className="w-4 h-4 text-muted-foreground" />
+                        {post.hashtags.map(tag => (
+                          <Badge key={tag} variant="outline" className="text-xs">{tag}</Badge>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </CardContent>
+              <CardFooter className="pt-0 flex flex-col items-start text-muted-foreground">
+                 <div className="flex justify-between items-center w-full mb-3">
+                    <div className="flex items-center space-x-4">
+                        <Button variant="ghost" size="sm" className="flex items-center space-x-1 group hover:text-red-500">
+                            <Heart className="w-5 h-5 group-hover:fill-red-500" /> <span>{post.likes.length}</span>
+                        </Button>
+                        <Button variant="ghost" size="sm" className="flex items-center space-x-1 group hover:text-blue-500">
+                            <MessageCircle className="w-5 h-5 group-hover:fill-blue-500" /> <span>{(post.comments || []).length}</span>
+                        </Button>
+                     </div>
+                 </div>
+                  {/* Comments Section */}
+                  <div className="w-full space-y-3 mt-2">
+                    {(post.comments || []).sort((a,b) => a.timestamp - b.timestamp).map(comment => (
+                      <div key={comment.id} className="text-sm p-2 rounded-md bg-muted/30">
+                        <div className="flex items-center justify-between">
+                          <span className="font-semibold text-foreground/90">{comment.fanName}</span>
+                          <PostTimestampDisplay timestamp={comment.timestamp} />
+                        </div>
+                        <p className="text-foreground/80 whitespace-pre-wrap">{comment.text}</p>
+                      </div>
+                    ))}
+                    {(post.comments || []).length === 0 && <p className="text-xs text-muted-foreground">No comments yet.</p>}
+                  </div>
+                  
+                  {/* Comment Input */}
+                  {fanUser && (
+                    <div className="w-full flex items-center space-x-2 mt-3 pt-3 border-t border-border">
+                      <Avatar className="w-8 h-8">
+                        <AvatarImage src={undefined} alt={fanUser.username} data-ai-hint="user profile"/>
+                        <AvatarFallback className="text-xs">
+                            {fanUser.username?.substring(0,1).toUpperCase() || <UserCircle size={14}/>}
+                        </AvatarFallback>
+                      </Avatar>
+                      <Input 
+                        placeholder="Add a comment..." 
+                        value={commentInputs[post.id] || ""}
+                        onChange={(e) => handleCommentInputChange(post.id, e.target.value)}
+                        className="flex-grow h-9 text-sm"
+                      />
+                      <Button size="sm" onClick={() => handlePostComment(post.id)} disabled={!commentInputs[post.id]?.trim()}>
+                        <Send className="w-4 h-4"/>
+                      </Button>
+                    </div>
+                  )}
+              </CardFooter>
+            </Card>
+          );
+        })}
         
         {artistPosts.length === 0 && (
           <p className="text-center text-muted-foreground py-10">This artist hasn't posted yet.</p>
@@ -564,3 +649,4 @@ export default function ArtistProfilePage() {
     </main>
   );
 }
+
