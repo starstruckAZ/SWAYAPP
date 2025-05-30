@@ -16,7 +16,7 @@ import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import useLocalStorage from '@/hooks/use-local-storage';
 import type { ArtistProfile, ArtistLink } from '@/lib/types';
-import { Trash2, PlusCircle, User, Upload, Link as LinkIcon, Save, Home } from 'lucide-react'; // Added Link from lucide-react and renamed to LinkIcon
+import { Trash2, PlusCircle, User, Upload, Link as LinkIcon, Save, Home } from 'lucide-react';
 
 const ARTIST_PROFILE_KEY = "fanlinkhub-artistProfile";
 
@@ -40,6 +40,7 @@ export default function ArtistAdminPage() {
   const [storedProfile, setStoredProfile] = useLocalStorage<ArtistProfile | null>(ARTIST_PROFILE_KEY, null);
   
   const [profilePicturePreview, setProfilePicturePreview] = useState<string | null>(null);
+  const [isMounted, setIsMounted] = useState(false);
 
   const { control, register, handleSubmit, reset, setValue, watch, formState: { errors, isDirty } } = useForm<ArtistProfileFormData>({
     resolver: zodResolver(artistProfileSchema),
@@ -56,22 +57,35 @@ export default function ArtistAdminPage() {
   });
 
   useEffect(() => {
-    if (storedProfile) {
-      reset(storedProfile);
-      if (storedProfile.profilePictureDataUrl) {
-        setProfilePicturePreview(storedProfile.profilePictureDataUrl);
+    setIsMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (isMounted) {
+      if (storedProfile) {
+        reset(storedProfile);
+        setProfilePicturePreview(storedProfile.profilePictureDataUrl || null);
+      } else {
+        reset({
+          name: "",
+          profilePictureDataUrl: "",
+          links: [],
+        });
+        setProfilePicturePreview(null);
       }
     }
-  }, [storedProfile, reset]);
+  }, [isMounted, storedProfile, reset, setProfilePicturePreview]);
   
   const currentProfilePictureDataUrl = watch("profilePictureDataUrl");
   useEffect(() => {
-    if (currentProfilePictureDataUrl) {
-      setProfilePicturePreview(currentProfilePictureDataUrl);
-    } else {
-      setProfilePicturePreview(null);
+    if (isMounted) { // Only run after mount
+      if (currentProfilePictureDataUrl) {
+        setProfilePicturePreview(currentProfilePictureDataUrl);
+      } else {
+        setProfilePicturePreview(null);
+      }
     }
-  }, [currentProfilePictureDataUrl]);
+  }, [isMounted, currentProfilePictureDataUrl, setProfilePicturePreview]);
 
 
   const handleProfilePictureChange = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -97,7 +111,7 @@ export default function ArtistAdminPage() {
       reader.onloadend = () => {
         const dataUrl = reader.result as string;
         setValue("profilePictureDataUrl", dataUrl, { shouldDirty: true });
-        setProfilePicturePreview(dataUrl);
+        // Preview will be updated by the useEffect watching currentProfilePictureDataUrl
       };
       reader.readAsDataURL(file);
     }
@@ -111,6 +125,25 @@ export default function ArtistAdminPage() {
     });
     // router.push('/'); // Optional: redirect to home page after save
   };
+
+  if (!isMounted) {
+    // You can render a loading skeleton here if needed
+    return (
+      <main className="flex flex-col items-center min-h-screen p-4 md:p-8 bg-background text-foreground font-sans">
+        <div className="w-full max-w-2xl mx-auto space-y-8">
+          <header className="text-center py-6">
+            <h1 className="text-4xl font-extrabold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-primary to-accent">
+              Artist Admin Panel
+            </h1>
+          </header>
+          <Card>
+            <CardHeader><CardTitle>Loading Admin Panel...</CardTitle></CardHeader>
+            <CardContent><p>Please wait...</p></CardContent>
+          </Card>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="flex flex-col items-center min-h-screen p-4 md:p-8 bg-background text-foreground font-sans">
