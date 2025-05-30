@@ -39,14 +39,19 @@ export default function AccountPage() {
 
   useEffect(() => {
     setIsMounted(true);
-  }, []);
+  }, []); // Runs once after initial render to set isMounted
 
   useEffect(() => {
+    // This effect handles redirection if a user is already logged in
+    // when they visit the /login page.
     if (isMounted && currentUser) {
-      if (currentUser.role === 'fan') router.push('/');
-      if (currentUser.role === 'artist') router.push('/artist-admin');
+      if (currentUser.role === 'fan') {
+        router.push('/');
+      } else if (currentUser.role === 'artist') {
+        router.push('/artist-admin');
+      }
     }
-  }, [isMounted, currentUser, router]);
+  }, [isMounted, currentUser, router]); // Dependencies ensure it runs when these values change
 
   const handleLogin = (role: 'fan' | 'artist') => {
     if (!loginUsername.trim() || !loginEmail.trim() || !loginPassword.trim()) {
@@ -91,8 +96,8 @@ export default function AccountPage() {
     }
 
     const newUser: AppUser = role === 'fan' 
-      ? { id: `user_${Date.now()}`, username: signupUsername.trim(), email: signupEmail.trim(), role: 'fan', password: signupPassword.trim(), points: 0 }
-      : { id: `user_${Date.now()}`, username: signupUsername.trim(), email: signupEmail.trim(), role: 'artist', password: signupPassword.trim() };
+      ? { id: `user_${Date.now()}_${Math.random().toString(36).substring(2,9)}`, username: signupUsername.trim(), email: signupEmail.trim(), role: 'fan', password: signupPassword.trim(), points: 0 }
+      : { id: `user_${Date.now()}_${Math.random().toString(36).substring(2,9)}`, username: signupUsername.trim(), email: signupEmail.trim(), role: 'artist', password: signupPassword.trim() };
     
     setUsers([...users, newUser]);
     setCurrentUser(newUser);
@@ -144,6 +149,7 @@ export default function AccountPage() {
                   value={loginUsername}
                   onChange={(e) => setLoginUsername(e.target.value)}
                   className="py-6 text-base"
+                  autoComplete="username"
                 />
               </div>
               <div className="space-y-2">
@@ -155,6 +161,7 @@ export default function AccountPage() {
                   value={loginEmail}
                   onChange={(e) => setLoginEmail(e.target.value)}
                   className="py-6 text-base"
+                  autoComplete="email"
                 />
               </div>
               <div className="space-y-2">
@@ -166,6 +173,7 @@ export default function AccountPage() {
                   value={loginPassword}
                   onChange={(e) => setLoginPassword(e.target.value)}
                   className="py-6 text-base"
+                  autoComplete="current-password"
                 />
               </div>
             </CardContent>
@@ -192,6 +200,7 @@ export default function AccountPage() {
                   value={signupUsername}
                   onChange={(e) => setSignupUsername(e.target.value)}
                   className="py-6 text-base"
+                  autoComplete="new-username"
                 />
               </div>
               <div className="space-y-2">
@@ -203,6 +212,7 @@ export default function AccountPage() {
                   value={signupEmail}
                   onChange={(e) => setSignupEmail(e.target.value)}
                   className="py-6 text-base"
+                  autoComplete="email"
                 />
               </div>
               <div className="space-y-2">
@@ -214,6 +224,7 @@ export default function AccountPage() {
                   value={signupPassword}
                   onChange={(e) => setSignupPassword(e.target.value)}
                   className="py-6 text-base"
+                  autoComplete="new-password"
                 />
               </div>
               <div className="space-y-2">
@@ -225,6 +236,7 @@ export default function AccountPage() {
                   value={signupConfirmPassword}
                   onChange={(e) => setSignupConfirmPassword(e.target.value)}
                   className="py-6 text-base"
+                  autoComplete="new-password"
                 />
               </div>
             </CardContent>
