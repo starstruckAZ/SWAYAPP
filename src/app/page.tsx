@@ -9,7 +9,7 @@ import { Settings, Heart, MessageCircle, UserCircle, List, BarChart3, Users, Hom
 import { formatDistanceToNow } from 'date-fns';
 
 import { SwayLogo } from "@/components/icons/SwayLogo";
-import type { Post, AppUser, Fan as FanType, ArtistProfile, ArtCategory, NewsItem } from "@/lib/types";
+import type { Post, AppUser, Fan as FanType, ArtistProfile, NewsItem, NewsCategory } from "@/lib/types";
 import useLocalStorage from "@/hooks/use-local-storage";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardFooter, CardTitle } from "@/components/ui/card";
@@ -101,9 +101,13 @@ const mockNewsItems: NewsItem[] = [
   { id: 'news6', headline: 'Comedy Special "Laugh Riot" Breaks Streaming Records', sourceName: 'Vulture', sourceUrl: 'https://vulture.com', articleUrl: '#', thumbnailUrl: 'https://placehold.co/300x200.png', category: 'Comedy', timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 12, description: 'Sparky Jokeson\'s new special is the most-watched comedy event.', dataAiHint: "comedy standup" },
   { id: 'news7', headline: 'Music Festival Announces Star-Studded Lineup', sourceName: 'Rolling Stone', sourceUrl: 'https://rollingstone.com', articleUrl: '#', thumbnailUrl: 'https://placehold.co/300x200.png', category: 'Music', timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 15, description: 'The annual "Sound Wave" festival reveals its headliners for this year.', dataAiHint: "music festival" },
   { id: 'news8', headline: 'Celebrity Chef Opens New Restaurant in Downtown', sourceName: 'Eater', sourceUrl: 'https://eater.com', articleUrl: '#', thumbnailUrl: 'https://placehold.co/300x200.png', category: 'Celebrity', timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 18, description: 'Chef Antoine famed for his fusion cuisine expands his culinary empire.', dataAiHint: "celebrity food" },
-  { id: 'news9', headline: 'Tech Giant Unveils Next-Gen VR Headset', sourceName: 'The Verge', sourceUrl: 'https://theverge.com', articleUrl: '#', thumbnailUrl: 'https://placehold.co/300x200.png', category: 'Gaming', timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 20, description: 'The new "VirtuaView X" promises unparalleled immersion for gamers and professionals.', dataAiHint: "vr headset" },
-  { id: 'news10', headline: 'Fashion Week Highlights Sustainable Designs', sourceName: 'Vogue Business', sourceUrl: 'https://voguebusiness.com', articleUrl: '#', thumbnailUrl: 'https://placehold.co/300x200.png', category: 'Art', timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 22, description: 'Designers focus on eco-friendly materials and ethical production in the latest collections.', dataAiHint: "fashion design" },
+  { id: 'news9', headline: 'Tech Giant Unveils Next-Gen VR Headset', sourceName: 'The Verge', sourceUrl: 'https://theverge.com', articleUrl: '#', thumbnailUrl: 'https://placehold.co/300x200.png', category: 'Tech', timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 20, description: 'The new "VirtuaView X" promises unparalleled immersion for gamers and professionals.', dataAiHint: "vr headset" },
+  { id: 'news10', headline: 'Fashion Week Highlights Sustainable Designs', sourceName: 'Vogue Business', sourceUrl: 'https://voguebusiness.com', articleUrl: '#', thumbnailUrl: 'https://placehold.co/300x200.png', category: 'Art', timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 22, description: 'Designers focus on eco-friendly materials and ethical production in the latest collections.', dataAiHint: "fashion design" }, // Changed category to Art for now, can be "Fashion" if added
   { id: 'news11', headline: 'Documentary on Climate Change Wins Major Award', sourceName: 'IndieWire', sourceUrl: 'https://indiewire.com', articleUrl: '#', thumbnailUrl: 'https://placehold.co/300x200.png', category: 'Film', timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 24 * 2, description: '"The Last Glacier" has been recognized for its powerful message and stunning cinematography.', dataAiHint: "documentary film" },
+  { id: 'news12', headline: 'New Photography Drone Hits the Market', sourceName: 'PetaPixel', sourceUrl: 'https://petapixel.com', articleUrl: '#', thumbnailUrl: 'https://placehold.co/300x200.png', category: 'Photography', timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 4, description: 'The "AeroShot Pro" drone boasts advanced camera features for photographers.', dataAiHint: "drone camera" },
+  { id: 'news13', headline: 'Major Acquisition Shakes Up Media Business Landscape', sourceName: 'Deadline Hollywood', sourceUrl: 'https://deadline.com', articleUrl: '#', thumbnailUrl: 'https://placehold.co/300x200.png', category: 'Business', timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 7, description: 'Tech giant "Innovate Corp" acquires legacy media house "Global Pictures".', dataAiHint: "business finance" },
+  { id: 'news14', headline: 'AI in Music Composition: The Next Frontier?', sourceName: 'Digital Music News', sourceUrl: 'https://digitalmusicnews.com', articleUrl: '#', thumbnailUrl: 'https://placehold.co/300x200.png', category: 'Tech', timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 10, description: 'Exploring how artificial intelligence is changing the way music is created.', dataAiHint: "ai music" },
+  { id: 'news15', headline: 'Vintage Camera Market Sees Resurgence', sourceName: 'Fstoppers', sourceUrl: 'https://fstoppers.com', articleUrl: '#', thumbnailUrl: 'https://placehold.co/300x200.png', category: 'Photography', timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 13, description: 'Nostalgia and unique aesthetics drive demand for old film cameras.', dataAiHint: "vintage camera" },
 ];
 
 
@@ -128,19 +132,13 @@ export default function SwayFeedPage() {
   
   // News Tab State
   const [visibleNewsCount, setVisibleNewsCount] = useState(NEWS_ITEMS_PER_PAGE);
-  const [selectedNewsCategory, setSelectedNewsCategory] = useState<string>("All");
+  const [selectedNewsCategory, setSelectedNewsCategory] = useState<NewsCategory | "All">("All");
 
   const loggedInArtistProfileForAvatarKey = useMemo(() => 
     currentUser && currentUser.role === 'artist' ? `${ARTIST_PROFILE_BASE_KEY}-${currentUser.id}` : 'sway-dummy-profile-key-mainfeedpage',
   [currentUser]);
   const [loggedInArtistProfileForAvatar, setLoggedInArtistProfileForAvatar] = useLocalStorage<ArtistProfile | null>(loggedInArtistProfileForAvatarKey, null);
 
-  const fanUser = useMemo(() => {
-    if (currentUser && currentUser.role === 'fan') {
-      return currentUser as FanType;
-    }
-    return null;
-  }, [currentUser]);
 
   useEffect(() => {
     setIsMounted(true);
@@ -151,6 +149,13 @@ export default function SwayFeedPage() {
       router.push('/login');
     }
   }, [isMounted, currentUser, router]);
+
+  const fanUser = useMemo(() => {
+    if (currentUser && currentUser.role === 'fan') {
+      return currentUser as FanType;
+    }
+    return null;
+  }, [currentUser]);
   
   const settingsLinkPath = useMemo(() => currentUser?.role === 'artist' ? "/artist-admin" : "/login", [currentUser]);
   const loggedInUserProfileLink = useMemo(() => currentUser?.role === 'artist' ? `/artist/${currentUser.id}` : '/', [currentUser]);
@@ -168,8 +173,8 @@ export default function SwayFeedPage() {
   }, [fanUser, sortedMockPosts]);
 
   const newsCategories = useMemo(() => {
-    const allCategories = mockNewsItems.map(item => item.category);
-    return ["All", ...Array.from(new Set(allCategories))];
+    const allCategories: NewsCategory[] = Array.from(new Set(mockNewsItems.map(item => item.category)));
+    return ["All", ...allCategories.sort()];
   }, []);
 
   const filteredNewsItems = useMemo(() => {
@@ -395,7 +400,7 @@ export default function SwayFeedPage() {
               </h1>
               <div className="flex items-center gap-2 w-full sm:w-auto">
                 <Filter className="w-5 h-5 text-muted-foreground"/>
-                <Select value={selectedNewsCategory} onValueChange={setSelectedNewsCategory}>
+                <Select value={selectedNewsCategory} onValueChange={(value) => setSelectedNewsCategory(value as NewsCategory | "All")}>
                   <SelectTrigger className="w-full sm:w-[180px] bg-card">
                     <SelectValue placeholder="Filter by category..." />
                   </SelectTrigger>

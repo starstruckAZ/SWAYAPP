@@ -81,6 +81,19 @@ export interface Post {
   categories?: ArtCategory[];
 }
 
+export type NewsCategory = 
+  | "Film" 
+  | "TV" 
+  | "Music" 
+  | "Celebrity" 
+  | "Gaming" 
+  | "Pop Culture" 
+  | "Art" 
+  | "Comedy" 
+  | "Photography" 
+  | "Tech" 
+  | "Business";
+
 export interface NewsItem {
   id: string;
   headline: string;
@@ -88,7 +101,7 @@ export interface NewsItem {
   sourceUrl: string; // Link to the news source's main page
   articleUrl: string; // Link to the specific article
   thumbnailUrl: string;
-  category: "Film" | "TV" | "Music" | "Celebrity" | "Gaming" | "Pop Culture" | "Art" | "Comedy" | "Industry";
+  category: NewsCategory;
   timestamp: number; // For potential sorting
   description?: string; // Short description or snippet
   dataAiHint?: string; // For placeholder image generation
