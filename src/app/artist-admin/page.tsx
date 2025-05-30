@@ -11,12 +11,13 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import useLocalStorage from '@/hooks/use-local-storage';
-import type { ArtistProfile, AppUser, Artist as ArtistType, Post } from '@/lib/types';
+import type { ArtistProfile, AppUser, Artist as ArtistType, Post, ThirdPartyPaymentLink } from '@/lib/types';
 import { PostCreator } from '@/components/artist-admin/PostCreator';
-import { Trash2, PlusCircle, User, Link as LinkIcon, Save, Home, MessageSquarePlus, LogOut } from 'lucide-react';
+import { Trash2, PlusCircle, User, Link as LinkIcon, Save, Home, MessageSquarePlus, LogOut, DollarSign, CreditCard } from 'lucide-react';
 import { SwayLogo } from '@/components/icons/SwayLogo';
 
 const CURRENT_USER_KEY = "sway-currentUser";
@@ -29,10 +30,23 @@ const linkSchema = z.object({
   url: z.string().url("Please enter a valid URL."),
 });
 
+const thirdPartyPaymentLinkSchema = z.object({
+  id: z.string(),
+  platform: z.string().min(1, "Payment platform name is required."),
+  url: z.string().url("Please enter a valid URL for the payment link."),
+});
+
+const subscriptionTierSchema = z.object({
+  price: z.coerce.number().min(0, "Price cannot be negative.").optional(),
+  description: z.string().max(200, "Description is too long.").optional(),
+}).optional();
+
 const artistProfileFormSchema = z.object({
   name: z.string().min(1, "Artist display name is required."),
   profilePictureDataUrl: z.string().optional(),
   links: z.array(linkSchema),
+  subscriptionTier: subscriptionTierSchema,
+  thirdPartyPaymentLinks: z.array(thirdPartyPaymentLinkSchema),
 });
 
 type ArtistProfileFormData = z.infer<typeof artistProfileFormSchema>;
@@ -64,20 +78,27 @@ export default function ArtistAdminPage() {
       name: "", 
       profilePictureDataUrl: undefined,
       links: [],
+      subscriptionTier: { price: undefined, description: "" },
+      thirdPartyPaymentLinks: [],
     }
   });
 
-  const { fields, append, remove } = useFieldArray({
+  const { fields: streamingLinksFields, append: appendStreamingLink, remove: removeStreamingLink } = useFieldArray({
     control,
     name: "links",
   });
 
+  const { fields: paymentLinksFields, append: appendPaymentLink, remove: removePaymentLink } = useFieldArray({
+    control,
+    name: "thirdPartyPaymentLinks",
+  });
+
   useEffect(() => {
     setIsMounted(true);
-    if (!currentUser || currentUser.role !== 'artist') {
-      router.push('/login');
+    if (currentUser === null || currentUser?.role !== 'artist') {
+      if (isMounted) router.push('/login');
     }
-  }, [currentUser, router]);
+  }, [currentUser, router, isMounted]);
 
   useEffect(() => {
     if (isMounted && artistUser && artistProfileKey) {
@@ -85,7 +106,9 @@ export default function ArtistAdminPage() {
         const profileToReset: ArtistProfileFormData = {
           name: storedProfile.name,
           profilePictureDataUrl: storedProfile.profilePictureDataUrl || undefined,
-          links: storedProfile.links,
+          links: storedProfile.links || [],
+          subscriptionTier: storedProfile.subscriptionTier || { price: undefined, description: "" },
+          thirdPartyPaymentLinks: storedProfile.thirdPartyPaymentLinks || [],
         };
         reset(profileToReset);
       } else {
@@ -93,6 +116,8 @@ export default function ArtistAdminPage() {
           name: artistUser.username, 
           profilePictureDataUrl: undefined,
           links: [],
+          subscriptionTier: { price: undefined, description: "" },
+          thirdPartyPaymentLinks: [],
         });
       }
     }
@@ -146,6 +171,10 @@ export default function ArtistAdminPage() {
       profilePictureDataUrl: data.profilePictureDataUrl,
       links: data.links,
       followers: storedProfile?.followers || [], 
+      subscriptionTier: (data.subscriptionTier?.price !== undefined && data.subscriptionTier?.description !== undefined) ? 
+        { price: data.subscriptionTier.price, description: data.subscriptionTier.description } : undefined,
+      subscribers: storedProfile?.subscribers || [],
+      thirdPartyPaymentLinks: data.thirdPartyPaymentLinks,
     };
     setStoredProfile(updatedProfile); 
     toast({ title: "Profile Saved", description: "Your artist profile has been updated." });
@@ -244,11 +273,11 @@ export default function ArtistAdminPage() {
               <CardDescription>Add and manage links to your music on various platforms.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              {fields.map((field, index) => (
+              {streamingLinksFields.map((field, index) => (
                 <div key={field.id} className="p-4 border rounded-md space-y-3 bg-card-foreground/5">
                   <div className="flex justify-between items-center">
                     <h4 className="font-semibold">Link #{index + 1}</h4>
-                    <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} aria-label="Remove link">
+                    <Button type="button" variant="ghost" size="icon" onClick={() => removeStreamingLink(index)} aria-label="Remove link">
                       <Trash2 className="w-5 h-5 text-destructive" />
                     </Button>
                   </div>
@@ -278,13 +307,94 @@ export default function ArtistAdminPage() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => append({ id: Date.now().toString(), name: "", url: "" })}
+                onClick={() => appendStreamingLink({ id: Date.now().toString(), name: "", url: "" })}
                 className="w-full"
               >
-                <PlusCircle className="mr-2" /> Add Link
+                <PlusCircle className="mr-2" /> Add Streaming Link
               </Button>
             </CardContent>
           </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center"><DollarSign className="mr-2 text-primary" /> Subscription Tier</CardTitle>
+              <CardDescription>Set up your fan subscription (optional). Leave price blank if not offering subscriptions.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div>
+                <Label htmlFor="subscriptionTier.price" className="text-lg">Subscription Price (USD per month)</Label>
+                <Input
+                  id="subscriptionTier.price"
+                  type="number"
+                  step="0.01"
+                  {...register("subscriptionTier.price")}
+                  placeholder="e.g., 4.99"
+                  className="mt-1"
+                />
+                {errors.subscriptionTier?.price && <p className="text-destructive text-sm mt-1">{errors.subscriptionTier.price.message}</p>}
+              </div>
+              <div>
+                <Label htmlFor="subscriptionTier.description" className="text-lg">Subscription Description</Label>
+                <Textarea
+                  id="subscriptionTier.description"
+                  {...register("subscriptionTier.description")}
+                  placeholder="e.g., Access to exclusive content, behind-the-scenes, early releases..."
+                  className="mt-1 min-h-[80px]"
+                  maxLength={200}
+                />
+                {errors.subscriptionTier?.description && <p className="text-destructive text-sm mt-1">{errors.subscriptionTier.description.message}</p>}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center"><CreditCard className="mr-2 text-primary" /> Third-Party Payment Links</CardTitle>
+              <CardDescription>Add links to your PayPal, Cash App, etc. (for "premium" version).</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {paymentLinksFields.map((field, index) => (
+                <div key={field.id} className="p-4 border rounded-md space-y-3 bg-card-foreground/5">
+                  <div className="flex justify-between items-center">
+                    <h4 className="font-semibold">Payment Link #{index + 1}</h4>
+                    <Button type="button" variant="ghost" size="icon" onClick={() => removePaymentLink(index)} aria-label="Remove payment link">
+                      <Trash2 className="w-5 h-5 text-destructive" />
+                    </Button>
+                  </div>
+                  <div>
+                    <Label htmlFor={`thirdPartyPaymentLinks.${index}.platform`}>Platform Name</Label>
+                    <Input
+                      id={`thirdPartyPaymentLinks.${index}.platform`}
+                      {...register(`thirdPartyPaymentLinks.${index}.platform`)}
+                      placeholder="e.g., PayPal, Cash App, Venmo"
+                      className="mt-1"
+                    />
+                    {errors.thirdPartyPaymentLinks?.[index]?.platform && <p className="text-destructive text-sm mt-1">{errors.thirdPartyPaymentLinks[index]?.platform?.message}</p>}
+                  </div>
+                  <div>
+                    <Label htmlFor={`thirdPartyPaymentLinks.${index}.url`}>Link URL / Username</Label>
+                    <Input
+                      id={`thirdPartyPaymentLinks.${index}.url`}
+                      {...register(`thirdPartyPaymentLinks.${index}.url`)}
+                      placeholder="e.g., https://paypal.me/yourname or $yourcashapp"
+                      className="mt-1"
+                    />
+                    {errors.thirdPartyPaymentLinks?.[index]?.url && <p className="text-destructive text-sm mt-1">{errors.thirdPartyPaymentLinks[index]?.url?.message}</p>}
+                  </div>
+                </div>
+              ))}
+              {errors.thirdPartyPaymentLinks && typeof errors.thirdPartyPaymentLinks.message === 'string' && <p className="text-destructive text-sm mt-1">{errors.thirdPartyPaymentLinks.message}</p>}
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => appendPaymentLink({ id: Date.now().toString(), platform: "", url: "" })}
+                className="w-full"
+              >
+                <PlusCircle className="mr-2" /> Add Payment Link
+              </Button>
+            </CardContent>
+          </Card>
+
 
           <Button type="submit" className="w-full text-lg py-6" disabled={!isDirty}>
             <Save className="mr-2" /> Save Profile

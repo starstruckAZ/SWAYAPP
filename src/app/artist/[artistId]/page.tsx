@@ -5,14 +5,14 @@ import React, { useState, useEffect, useMemo, ReactNode } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter, useParams } from "next/navigation";
-import { Settings, Heart, MessageCircle, UserCircle, ExternalLink, Music, Home, PlusSquare, Tag, Layers } from "lucide-react";
+import { Settings, Heart, MessageCircle, UserCircle, ExternalLink, Music, Home, PlusSquare, Tag, Layers, DollarSign, CreditCard, CheckCircle } from "lucide-react";
 import { formatDistanceToNow } from 'date-fns';
 
 import { SwayLogo } from "@/components/icons/SwayLogo";
-import type { Post, AppUser, Fan as FanType, ArtistProfile, StreamingPlatform as StreamingPlatformType, UserAccount, ArtCategory } from "@/lib/types";
+import type { Post, AppUser, Fan as FanType, ArtistProfile, StreamingPlatform as StreamingPlatformType, UserAccount, ArtCategory, ThirdPartyPaymentLink } from "@/lib/types";
 import useLocalStorage from "@/hooks/use-local-storage";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardFooter, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardFooter, CardTitle, CardDescription } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ArtistInfo } from "@/components/fanlink/ArtistInfo";
 import { StreamingLinks } from "@/components/fanlink/StreamingLinks";
@@ -83,6 +83,8 @@ export default function ArtistProfilePage() {
   }, [currentUser]);
 
   useEffect(() => {
+    // No redirection if artist is viewing their own page or any artist page
+    // Only redirect if no user is logged in at all
     if (isMounted && !currentUser) {
       router.push('/login');
     }
@@ -96,6 +98,11 @@ export default function ArtistProfilePage() {
   const followerCount = useMemo(() => {
     return artistProfile?.followers?.length || 0;
   }, [artistProfile]);
+
+  const isSubscribed = useMemo(() => {
+    if (!fanUser || !artistProfile || !fanUser.subscriptions) return false;
+    return fanUser.subscriptions.some(sub => sub.artistId === artistProfile.artistId);
+  }, [fanUser, artistProfile]);
 
   const handleFollowToggle = () => {
     if (!fanUser) {
@@ -121,16 +128,65 @@ export default function ArtistProfilePage() {
 
     if (fanPointsUpdate > 0) {
       const updatedAllUsers = allUsers.map(u => 
-        u.id === fanId && u.role === 'fan' ? { ...u, points: (u as FanType).points + fanPointsUpdate } : u
+        u.id === fanId && u.role === 'fan' ? { ...u, points: ((u as FanType).points || 0) + fanPointsUpdate } : u
       );
       setAllUsers(updatedAllUsers);
       
       if (currentUser && currentUser.id === fanId && currentUser.role === 'fan') {
-        setCurrentUser(prev => prev ? ({...prev, points: (prev as FanType).points + fanPointsUpdate }) as AppUser : null);
+        setCurrentUser(prev => prev ? ({...prev, points: (((prev as FanType).points || 0) + fanPointsUpdate) }) as AppUser : null);
       }
     }
   };
   
+  const handleSubscribe = () => {
+    if (!fanUser) {
+      toast({ title: "Login Required", description: "Please login as a fan to subscribe.", variant: "destructive" });
+      return;
+    }
+    if (!artistProfile || !artistProfile.subscriptionTier) {
+      toast({ title: "Subscription Not Available", description: "This artist has not set up a subscription tier.", variant: "default" });
+      return;
+    }
+    if (isSubscribed) {
+      toast({ title: "Already Subscribed", description: "You are already subscribed to this artist.", variant: "default" });
+      return;
+    }
+
+    // Simulate payment and subscription
+    const fanId = fanUser.id;
+
+    // Update artist's subscribers
+    const updatedArtistSubscribers = [...(artistProfile.subscribers || []), fanId];
+    setArtistProfile(prev => prev ? ({ ...prev, subscribers: updatedArtistSubscribers }) : null);
+
+    // Update fan's subscriptions list
+    const newSubscription = { artistId: artistProfile.artistId, subscribedDate: Date.now() };
+    const updatedFanSubscriptions = [...(fanUser.subscriptions || []), newSubscription];
+
+    const updatedAllUsers = allUsers.map(u => 
+      u.id === fanId && u.role === 'fan' ? { ...u, subscriptions: updatedFanSubscriptions } : u
+    );
+    setAllUsers(updatedAllUsers);
+    
+    if (currentUser && currentUser.id === fanId && currentUser.role === 'fan') {
+      setCurrentUser(prev => prev ? ({ ...prev, subscriptions: updatedFanSubscriptions }) as AppUser : null);
+    }
+    
+    toast({ title: "Subscribed! (Mock Payment)", description: `You've subscribed to ${artistProfile.name}. You earned 50 points!`});
+    
+    // Award points for subscribing
+    const pointsForSubscribing = 50;
+    const updatedAllUsersWithPoints = allUsers.map(u => 
+      u.id === fanId && u.role === 'fan' ? { ...u, points: ((u as FanType).points || 0) + pointsForSubscribing, subscriptions: updatedFanSubscriptions } : u
+    );
+    setAllUsers(updatedAllUsersWithPoints);
+    
+    if (currentUser && currentUser.id === fanId && currentUser.role === 'fan') {
+      setCurrentUser(prev => prev ? ({...prev, points: (((prev as FanType).points || 0) + pointsForSubscribing), subscriptions: updatedFanSubscriptions }) as AppUser : null);
+    }
+  };
+
+
   const handleLinkClick = (points: number, platformName: string) => {
     if (!fanUser) {
         toast({ title: "Login to Earn Points", description: "Login as a fan to earn points for interacting.", variant: "default" });
@@ -142,12 +198,12 @@ export default function ArtistProfilePage() {
     });
     
     const updatedAllUsers = allUsers.map(u => 
-        u.id === fanUser.id && u.role === 'fan' ? { ...u, points: (u as FanType).points + points } : u
+        u.id === fanUser.id && u.role === 'fan' ? { ...u, points: ((u as FanType).points || 0) + points } : u
     );
     setAllUsers(updatedAllUsers);
 
     if (currentUser && currentUser.id === fanUser.id && currentUser.role === 'fan') {
-      setCurrentUser(prev => prev ? ({...prev, points: (prev as FanType).points + points }) as AppUser : null);
+      setCurrentUser(prev => prev ? ({...prev, points: (((prev as FanType).points || 0) + points) }) as AppUser : null);
     }
   };
   
@@ -162,7 +218,11 @@ export default function ArtistProfilePage() {
   }, [artistProfile]);
 
   const leaderboardFans = useMemo(() => {
-    return allUsers.filter(u => u.role === 'fan').sort((a,b) => (b as FanType).points - (a as FanType).points).slice(0,10) as FanType[];
+    return allUsers
+      .filter(u => u.role === 'fan')
+      .map(u => u as FanType) // Cast to FanType
+      .sort((a,b) => (b.points || 0) - (a.points || 0))
+      .slice(0,10);
   }, [allUsers]);
 
 
@@ -290,6 +350,53 @@ export default function ArtistProfilePage() {
           isArtistProfileSetup={!!artistProfile?.name}
           isFanLoggedIn={!!fanUser}
         />
+
+        {artistProfile.subscriptionTier && (
+          <Card className="w-full shadow-lg">
+            <CardHeader>
+              <CardTitle className="flex items-center"><DollarSign className="mr-2 text-primary"/> Subscribe to {artistProfile.name}</CardTitle>
+              <CardDescription>
+                ${artistProfile.subscriptionTier.price.toFixed(2)} / month
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <p className="text-foreground/90 mb-4">{artistProfile.subscriptionTier.description}</p>
+              <Button 
+                onClick={handleSubscribe} 
+                className="w-full"
+                disabled={!fanUser || isSubscribed}
+              >
+                {isSubscribed ? (
+                  <>
+                    <CheckCircle className="mr-2"/> Subscribed
+                  </>
+                ) : (
+                  "Subscribe Now (Mock Payment)"
+                )}
+              </Button>
+              {!fanUser && <p className="text-xs text-muted-foreground mt-2 text-center">Login as a fan to subscribe.</p>}
+            </CardContent>
+          </Card>
+        )}
+        
+        {artistProfile.thirdPartyPaymentLinks && artistProfile.thirdPartyPaymentLinks.length > 0 && (
+          <Card className="w-full shadow-lg">
+            <CardHeader>
+              <CardTitle className="flex items-center"><CreditCard className="mr-2 text-primary"/> Support {artistProfile.name} Directly</CardTitle>
+              <CardDescription>Use these third-party links for direct payments.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              {artistProfile.thirdPartyPaymentLinks.map(link => (
+                <a key={link.id} href={link.url} target="_blank" rel="noopener noreferrer" className="block">
+                  <Button variant="outline" className="w-full justify-start">
+                    <ExternalLink className="w-4 h-4 mr-2"/> {link.platform}: {link.url.startsWith('http') ? new URL(link.url).hostname : link.url}
+                  </Button>
+                </a>
+              ))}
+            </CardContent>
+          </Card>
+        )}
+
 
         {streamingPlatforms.length > 0 && (
             <Card>

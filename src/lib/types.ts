@@ -1,5 +1,4 @@
 
-
 export interface UserAccount {
   id: string;
   username: string;
@@ -11,6 +10,7 @@ export interface UserAccount {
 export interface Fan extends UserAccount {
   role: 'fan';
   points: number;
+  subscriptions?: { artistId: string; subscribedDate: number; }[];
 }
 
 export interface Artist extends UserAccount {
@@ -32,16 +32,28 @@ export interface ArtistLink {
   url: string;
 }
 
+export interface ThirdPartyPaymentLink {
+  id: string;
+  platform: string;
+  url: string;
+}
+
 export interface ArtistProfile {
   artistId: string; // Links to UserAccount id
   name: string; // This is the display name, could be different from username
   profilePictureDataUrl?: string;
   links: ArtistLink[];
   followers: string[]; // Array of fan UserAccount ids
+  subscriptionTier?: {
+    price: number;
+    description: string;
+  };
+  subscribers?: string[]; // Array of fan UserAccount ids
+  thirdPartyPaymentLinks?: ThirdPartyPaymentLink[];
 }
 
 export interface Comment {
-  id: string;
+  id:string;
   postId: string;
   fanId: string;
   fanName: string;
@@ -106,6 +118,3 @@ export interface NewsItem {
   description?: string; // Short description or snippet
   dataAiHint?: string; // For placeholder image generation
 }
-
-
-    
