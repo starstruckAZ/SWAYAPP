@@ -2,72 +2,59 @@
 import type { SVGProps } from "react";
 
 export function TuneSparkLogo(props: SVGProps<SVGSVGElement>) {
-  // This SVG is an approximation of the provided logo.
-  // For production, using an optimized SVG file might be preferable.
+  const { width = 100, height = 100, ...restProps } = props; // Default size for the icon
   return (
     <svg
-      width="280" // Adjusted for a more compact header display
-      height="160"
-      viewBox="0 0 582 330"
+      viewBox="0 0 100 100" // Internal coordinate system
       xmlns="http://www.w3.org/2000/svg"
-      {...props}
+      width={width}
+      height={height}
+      {...restProps}
     >
       <defs>
-        <linearGradient id="waveformGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" style={{ stopColor: '#3B82F6', stopOpacity: 1 }} />
-          <stop offset="100%" style={{ stopColor: '#2563EB', stopOpacity: 1 }} />
+        <linearGradient id="tsIconCircleGradient" x1="50%" y1="0%" x2="50%" y2="100%">
+          {/* Dark blue at the top, to a brighter blue at the bottom */}
+          <stop offset="0%" style={{ stopColor: '#0A1931', stopOpacity: 1 }} /> 
+          <stop offset="100%" style={{ stopColor: '#185ADB', stopOpacity: 1 }} /> 
         </linearGradient>
-         <linearGradient id="sparkGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" style={{ stopColor: '#F97316', stopOpacity: 1 }} />
-          <stop offset="100%" style={{ stopColor: '#EA580C', stopOpacity: 1 }} />
-        </linearGradient>
+        <radialGradient id="tsIconStarGradient" cx="0.45" cy="0.45" r="0.6" fx="0.35" fy="0.35">
+            {/* Gradient for the star: yellow center, to orange, to redish edge */}
+            <stop offset="0%" style={{ stopColor: '#FFEB3B' /* Bright Yellow */, stopOpacity: 1 }} />
+            <stop offset="60%" style={{ stopColor: '#FFA000' /* Orange */, stopOpacity: 1 }} />
+            <stop offset="100%" style={{ stopColor: '#FF6F00' /* Deep Orange/Reddish */, stopOpacity: 1 }} />
+        </radialGradient>
       </defs>
 
-      {/* Waveform */}
-      <path 
-        d="M30 165 C 60 80, 100 40, 150 95 S 200 220, 250 170 S 300 80, 350 130 L 380 160 L 410 130 L 435 175 L450 160" 
-        stroke="url(#waveformGradient)" 
-        strokeWidth="22" 
-        fill="none" 
-        strokeLinecap="round" 
-        strokeLinejoin="round"
+      {/* Main Circle background */}
+      <circle 
+        cx="50" 
+        cy="50" 
+        r="48" 
+        fill="url(#tsIconCircleGradient)" 
+        stroke="white" 
+        strokeWidth="1.5" 
       />
-      
-      {/* Spark */}
+
+      {/* Waveform path */}
+      {/* A bezier curve representing the wave */}
       <path 
-        d="M450 160 L465 130 L480 160 L505 150 L480 160 L495 190 L480 160 L455 170 L480 160 Z 
-           M430 115 L480 160 L435 205 L480 160 Z
-           M530 115 L480 160 L525 205 L480 160 Z"
-        fill="url(#sparkGradient)"
-        stroke="#F59E0B"
-        strokeWidth="3"
+        d="M12 50 C 28 30, 42 70, 60 53" 
+        stroke="white" 
+        strokeWidth="6.5" 
+        fill="none" 
+        strokeLinecap="round"
         strokeLinejoin="round"
       />
 
-      {/* Text "Tune" (Orange) */}
-      <text 
-        x="50" 
-        y="295" 
-        fontFamily="var(--font-geist-sans), Arial, sans-serif" 
-        fontSize="90" 
-        fill="#F97316" 
-        fontWeight="bold"
-        letterSpacing="-2"
-      >
-        Tune
-      </text>
-      {/* Text "Spark" (Light Gray/White) */}
-      <text 
-        x="265" 
-        y="295" 
-        fontFamily="var(--font-geist-sans), Arial, sans-serif" 
-        fontSize="90" 
-        fill="#E5E7EB"  // A light gray, close to white
-        fontWeight="bold"
-        letterSpacing="-2"
-      >
-        Spark
-      </text>
+      {/* Star path - 5 points, positioned and slightly rotated */}
+      {/* This path creates a star shape. Values are coordinates. */}
+      <path 
+        d="M74.00 32.00 L80.26 46.12 L96.03 48.22 L83.01 58.68 L86.53 74.28 L74.00 66.00 L61.47 74.28 L64.99 58.68 L51.97 48.22 L67.74 46.12 Z"
+        fill="url(#tsIconStarGradient)"
+        stroke="#D50000" // Red outline for the star
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
