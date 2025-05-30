@@ -80,3 +80,14 @@ export interface Post {
   categories?: ArtCategory[];
 }
 
+export interface NewsItem {
+  id: string;
+  headline: string;
+  sourceName: string;
+  sourceUrl: string; // Link to the news source's main page
+  articleUrl: string; // Link to the specific article
+  thumbnailUrl: string;
+  category: "Film" | "TV" | "Music" | "Celebrity" | "Gaming" | "Pop Culture" | "Art" | "Comedy" | "Industry";
+  timestamp: number; // For potential sorting
+  description?: string; // Short description or snippet
+}

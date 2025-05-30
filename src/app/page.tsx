@@ -5,14 +5,14 @@ import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Settings, Heart, MessageCircle, UserCircle, List, BarChart3, Users, Home, PlusSquare, Tag, Layers } from "lucide-react";
+import { Settings, Heart, MessageCircle, UserCircle, List, BarChart3, Users, Home, PlusSquare, Tag, Layers, Newspaper } from "lucide-react";
 import { formatDistanceToNow } from 'date-fns';
 
 import { SwayLogo } from "@/components/icons/SwayLogo";
-import type { Post, AppUser, Fan as FanType, ArtistProfile, ArtCategory } from "@/lib/types";
+import type { Post, AppUser, Fan as FanType, ArtistProfile, ArtCategory, NewsItem } from "@/lib/types";
 import useLocalStorage from "@/hooks/use-local-storage";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardFooter } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardFooter, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -20,7 +20,7 @@ import { Badge } from "@/components/ui/badge";
 const CURRENT_USER_KEY = "sway-currentUser";
 const ARTIST_PROFILE_BASE_KEY = "sway-artistProfile"; 
 
-const MOCK_BASE_TIMESTAMP = new Date('2024-07-29T12:00:00Z').getTime();
+const MOCK_BASE_TIMESTAMP = new Date('2024-07-30T10:00:00Z').getTime();
 
 const mockPosts: Post[] = [
   {
@@ -55,7 +55,9 @@ const mockPosts: Post[] = [
     id: 'mockpost3',
     artistId: 'artistMock3',
     artistName: 'Acoustic Dreams',
+    artistProfilePictureUrl: 'https://placehold.co/100x100.png',
     message: 'Just released a new acoustic cover on YouTube! Link in bio. Let me know what you think! ❤️',
+    photoDataUrl: 'https://placehold.co/600x400.png',
     timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 24, 
     likes: ['fan1', 'fan6', 'fan7', 'fan8'],
     comments: [
@@ -83,13 +85,83 @@ const mockPosts: Post[] = [
 // For "Following" tab simulation
 const MOCK_FOLLOWED_ARTIST_IDS = ['artistMock1', 'artistMock3'];
 
+const mockNewsItems: NewsItem[] = [
+  {
+    id: 'news1',
+    headline: 'Blockbuster Movie Sequel Announced for Next Summer',
+    sourceName: 'Variety',
+    sourceUrl: 'https://variety.com',
+    articleUrl: 'https://variety.com/article1',
+    thumbnailUrl: 'https://placehold.co/300x200.png',
+    category: 'Film',
+    timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 5,
+    description: 'The highly anticipated sequel to the summer hit "Galactic Warriors" is set to start production soon.'
+  },
+  {
+    id: 'news2',
+    headline: 'Pop Sensation Drops Surprise Album, Tops Charts Instantly',
+    sourceName: 'Billboard',
+    sourceUrl: 'https://billboard.com',
+    articleUrl: 'https://billboard.com/article2',
+    thumbnailUrl: 'https://placehold.co/300x200.png',
+    category: 'Music',
+    timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 2,
+    description: 'Just hours after its surprise release, the new album from Aura has dethroned all competition.'
+  },
+  {
+    id: 'news3',
+    headline: 'New Art Installation Transforms City Square',
+    sourceName: 'Artnet News',
+    sourceUrl: 'https://news.artnet.com',
+    articleUrl: 'https://news.artnet.com/article3',
+    thumbnailUrl: 'https://placehold.co/300x200.png',
+    category: 'Art',
+    timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 5,
+    description: 'A breathtaking new public art piece by visionary artist "Seraph" unveiled today.'
+  },
+  {
+    id: 'news4',
+    headline: 'Beloved Sitcom Renewed for Two More Seasons',
+    sourceName: 'The Hollywood Reporter',
+    sourceUrl: 'https://hollywoodreporter.com',
+    articleUrl: 'https://hollywoodreporter.com/article4',
+    thumbnailUrl: 'https://placehold.co/300x200.png',
+    category: 'TV',
+    timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 26,
+    description: 'Fans of "Cubicle Life" can rejoice as the hit comedy gets a multi-season renewal.'
+  },
+   {
+    id: 'news5',
+    headline: 'Indie Game "Pixel Odyssey" Becomes Viral Hit',
+    sourceName: 'IGN',
+    sourceUrl: 'https://ign.com',
+    articleUrl: 'https://ign.com/article5',
+    thumbnailUrl: 'https://placehold.co/300x200.png',
+    category: 'Gaming',
+    timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 8,
+    description: 'The charming retro-style RPG "Pixel Odyssey" has captured the hearts of gamers worldwide.'
+  },
+  {
+    id: 'news6',
+    headline: 'Comedy Special "Laugh Riot" Breaks Streaming Records',
+    sourceName: 'Vulture',
+    sourceUrl: 'https://vulture.com',
+    articleUrl: 'https://vulture.com/article6',
+    thumbnailUrl: 'https://placehold.co/300x200.png',
+    category: 'Comedy',
+    timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 12,
+    description: 'Comedian Sparky Jokeson\'s new special is the most-watched comedy event this year.'
+  }
+];
+
 
 const PostTimestampDisplay = ({ timestamp }: { timestamp: number }) => {
   const [timeAgo, setTimeAgo] = useState<string>('');
 
   useEffect(() => {
     setTimeAgo(formatDistanceToNow(new Date(timestamp), { addSuffix: true }));
-  }, [timestamp]);
+     // This effect should only run once on mount or if the timestamp changes.
+  }, [timestamp]); 
 
   if (!timeAgo) return null; 
 
@@ -101,21 +173,14 @@ export default function SwayFeedPage() {
   const router = useRouter();
   const [currentUser, setCurrentUser] = useLocalStorage<AppUser | null>(CURRENT_USER_KEY, null);
   
-  const loggedInArtistProfileKey = useMemo(() => 
-    currentUser && currentUser.role === 'artist' ? `${ARTIST_PROFILE_BASE_KEY}-${currentUser.id}` : 'sway-dummy-profile-key-mainfeed',
+  const loggedInArtistProfileForAvatarKey = useMemo(() => 
+    currentUser && currentUser.role === 'artist' ? `${ARTIST_PROFILE_BASE_KEY}-${currentUser.id}` : 'sway-dummy-profile-key-mainfeedpage',
   [currentUser]);
-  const [loggedInArtistProfile, setLoggedInArtistProfile] = useLocalStorage<ArtistProfile | null>(loggedInArtistProfileKey, null);
+  const [loggedInArtistProfileForAvatar, setLoggedInArtistProfileForAvatar] = useLocalStorage<ArtistProfile | null>(loggedInArtistProfileForAvatarKey, null);
+
 
   const [isMounted, setIsMounted] = useState(false);
   const [activeTab, setActiveTab] = useState("feed");
-  
-  const settingsLink = currentUser?.role === 'artist' ? "/artist-admin" : "/login";
-  const loggedInUserProfileLink = currentUser?.role === 'artist' ? `/artist/${currentUser.id}` : '/';
-
-  const sortedMockPosts = useMemo(() => {
-      return [...mockPosts].sort((a,b) => b.timestamp - a.timestamp)
-    }, 
-  []); 
   
   const fanUser = useMemo(() => {
     if (currentUser && currentUser.role === 'fan') {
@@ -123,15 +188,6 @@ export default function SwayFeedPage() {
     }
     return null;
   }, [currentUser]);
-  
-  const followedPosts = useMemo(() => {
-    if (fanUser) { 
-      // In a real app, we'd fetch the user's actual followed artists
-      // For now, we use a mock list of IDs
-      return sortedMockPosts.filter(post => MOCK_FOLLOWED_ARTIST_IDS.includes(post.artistId));
-    }
-    return [];
-  }, [fanUser, sortedMockPosts]);
 
   useEffect(() => {
     setIsMounted(true);
@@ -142,6 +198,26 @@ export default function SwayFeedPage() {
       router.push('/login');
     }
   }, [isMounted, currentUser, router]);
+  
+  const settingsLinkPath = useMemo(() => currentUser?.role === 'artist' ? "/artist-admin" : "/login", [currentUser]);
+  const loggedInUserProfileLink = useMemo(() => currentUser?.role === 'artist' ? `/artist/${currentUser.id}` : '/', [currentUser]);
+  
+  const sortedMockPosts = useMemo(() => {
+      return [...mockPosts].sort((a,b) => b.timestamp - a.timestamp)
+    }, 
+  []); 
+  
+  const followedPosts = useMemo(() => {
+    if (fanUser) { 
+      return sortedMockPosts.filter(post => MOCK_FOLLOWED_ARTIST_IDS.includes(post.artistId));
+    }
+    return [];
+  }, [fanUser, sortedMockPosts]);
+
+  const sortedNewsItems = useMemo(() => {
+    return [...mockNewsItems].sort((a,b) => b.timestamp - a.timestamp)
+  }, []);
+
 
   if (!isMounted || !currentUser) {
     return (
@@ -168,8 +244,8 @@ export default function SwayFeedPage() {
             </AvatarFallback>
           </Avatar>
           <div>
-            <Link href={`/artist/${post.artistId}`}>
-              <p className="font-semibold text-foreground hover:underline cursor-pointer">{post.artistName}</p>
+            <Link href={`/artist/${post.artistId}`} passHref>
+              <span className="font-semibold text-foreground hover:underline cursor-pointer">{post.artistName}</span>
             </Link>
             <PostTimestampDisplay timestamp={post.timestamp} />
           </div>
@@ -223,6 +299,36 @@ export default function SwayFeedPage() {
     </Card>
   );
 
+  const renderNewsItemCard = (item: NewsItem) => (
+    <Card key={item.id} className="w-full shadow-lg overflow-hidden flex flex-col sm:flex-row">
+      <div className="sm:w-1/3 w-full h-48 sm:h-auto relative overflow-hidden">
+        <Image
+          src={item.thumbnailUrl}
+          alt={`Thumbnail for ${item.headline}`}
+          fill
+          className="object-cover"
+          data-ai-hint={`${item.category.toLowerCase()} news`}
+          sizes="(max-width: 640px) 100vw, (max-width: 768px) 33vw, 200px"
+        />
+      </div>
+      <div className="sm:w-2/3 w-full p-4 flex flex-col justify-between">
+        <div>
+          <Badge variant="outline" className="mb-2 text-xs">{item.category}</Badge>
+          <CardTitle className="text-lg mb-1 leading-tight">
+            <a href={item.articleUrl} target="_blank" rel="noopener noreferrer" className="hover:underline text-primary">
+              {item.headline}
+            </a>
+          </CardTitle>
+          {item.description && <p className="text-xs text-muted-foreground mb-2">{item.description}</p>}
+        </div>
+        <div className="flex justify-between items-center text-xs text-muted-foreground mt-2">
+          <span>Source: {item.sourceName}</span>
+          <PostTimestampDisplay timestamp={item.timestamp} />
+        </div>
+      </div>
+    </Card>
+  );
+
 
   return (
     <main className="flex flex-col items-center min-h-screen p-4 md:p-8 bg-background text-foreground font-sans">
@@ -251,7 +357,7 @@ export default function SwayFeedPage() {
               <Button variant="ghost" size="icon" aria-label="My Profile">
                 <Avatar className="w-8 h-8 border border-primary/50">
                   <AvatarImage 
-                    src={currentUser.role === 'artist' ? loggedInArtistProfile?.profilePictureDataUrl : undefined} 
+                    src={currentUser.role === 'artist' ? loggedInArtistProfileForAvatar?.profilePictureDataUrl : undefined} 
                     alt={currentUser.username}
                     data-ai-hint="user profile"
                   />
@@ -261,7 +367,7 @@ export default function SwayFeedPage() {
                 </Avatar>
               </Button>
             </Link>
-            <Link href={settingsLink} passHref>
+            <Link href={settingsLinkPath} passHref>
               <Button variant="ghost" size="icon" aria-label="Account Settings or Admin Panel">
                 <Settings className="w-6 h-6 text-muted-foreground hover:text-primary" />
               </Button>
@@ -281,15 +387,18 @@ export default function SwayFeedPage() {
         )}
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-3 mb-6">
-            <TabsTrigger value="feed" className="py-3 text-base">
-              <List className="mr-2" /> Feed
+          <TabsList className="grid w-full grid-cols-4 mb-6"> {/* Updated to grid-cols-4 */}
+            <TabsTrigger value="feed" className="py-3 text-sm md:text-base">
+              <List className="mr-1 md:mr-2 h-4 w-4 md:h-auto md:w-auto" /> Feed
             </TabsTrigger>
-            <TabsTrigger value="updates" className="py-3 text-base">
-              <Users className="mr-2" /> Following
+            <TabsTrigger value="news" className="py-3 text-sm md:text-base"> {/* New News Tab */}
+              <Newspaper className="mr-1 md:mr-2 h-4 w-4 md:h-auto md:w-auto" /> News
             </TabsTrigger>
-            <TabsTrigger value="chart" className="py-3 text-base">
-              <BarChart3 className="mr-2" /> Chart
+            <TabsTrigger value="updates" className="py-3 text-sm md:text-base">
+              <Users className="mr-1 md:mr-2 h-4 w-4 md:h-auto md:w-auto" /> Following
+            </TabsTrigger>
+            <TabsTrigger value="chart" className="py-3 text-sm md:text-base">
+              <BarChart3 className="mr-1 md:mr-2 h-4 w-4 md:h-auto md:w-auto" /> Chart
             </TabsTrigger>
           </TabsList>
           
@@ -301,6 +410,17 @@ export default function SwayFeedPage() {
               sortedMockPosts.map(renderPostCard)
             ) : (
               <p className="text-center text-muted-foreground py-10">No posts yet. Stay tuned!</p>
+            )}
+          </TabsContent>
+
+          <TabsContent value="news" className="space-y-6">
+            <h1 className="text-3xl font-bold tracking-tight text-center text-primary">
+              Latest News
+            </h1>
+            {sortedNewsItems.length > 0 ? (
+              sortedNewsItems.map(renderNewsItemCard)
+            ) : (
+              <p className="text-center text-muted-foreground py-10">No news items available at the moment.</p>
             )}
           </TabsContent>
 
@@ -340,4 +460,3 @@ export default function SwayFeedPage() {
     </main>
   );
 }
-
