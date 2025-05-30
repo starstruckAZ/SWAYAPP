@@ -15,9 +15,11 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { useToast } from "@/hooks/use-toast";
 import useLocalStorage from '@/hooks/use-local-storage';
 import type { ArtistProfile } from '@/lib/types';
-import { Trash2, PlusCircle, User, Link as LinkIcon, Save, Home } from 'lucide-react';
+import { PostCreator } from '@/components/artist-admin/PostCreator'; // Added
+import { Trash2, PlusCircle, User, Link as LinkIcon, Save, Home, MessageSquarePlus } from 'lucide-react';
 
 const ARTIST_PROFILE_KEY = "fanlinkhub-artistProfile";
+const ARTIST_POSTS_KEY = "fanlinkhub-artistPosts"; // Added for posts
 
 const linkSchema = z.object({
   id: z.string(),
@@ -78,6 +80,7 @@ export default function ArtistAdminPage() {
   }, [isMounted, storedProfile, reset]);
   
   const currentProfilePictureDataUrl = watch("profilePictureDataUrl");
+  const currentArtistName = watch("name");
 
   useEffect(() => {
     if (isMounted) { 
@@ -99,7 +102,7 @@ export default function ArtistAdminPage() {
           description: "Profile picture must be less than 2MB.",
           variant: "destructive",
         });
-        e.target.value = ""; // Clear the file input
+        e.target.value = ""; 
         return;
       }
       if (!file.type.startsWith("image/")) {
@@ -108,7 +111,7 @@ export default function ArtistAdminPage() {
           description: "Please select an image file.",
           variant: "destructive",
         });
-        e.target.value = ""; // Clear the file input
+        e.target.value = ""; 
         return;
       }
       const reader = new FileReader();
@@ -122,13 +125,12 @@ export default function ArtistAdminPage() {
     }
   };
 
-  const onSubmit: SubmitHandler<ArtistProfileFormData> = (data) => {
+  const onSubmitArtistProfile: SubmitHandler<ArtistProfileFormData> = (data) => {
     setStoredProfile(data);
     toast({
       title: "Profile Saved",
       description: "Your artist profile has been updated.",
     });
-    // After saving, reset the form with the saved data to update isDirty state
     reset(data); 
   };
 
@@ -163,7 +165,7 @@ export default function ArtistAdminPage() {
           </Button>
         </header>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+        <form onSubmit={handleSubmit(onSubmitArtistProfile)} className="space-y-6">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center"><User className="mr-2 text-primary" /> Artist Details</CardTitle>
@@ -252,6 +254,23 @@ export default function ArtistAdminPage() {
             <Save className="mr-2" /> Save Profile
           </Button>
         </form>
+
+        {/* Artist Post Creation Section */}
+        <Card>
+            <CardHeader>
+                <CardTitle className="flex items-center"><MessageSquarePlus className="mr-2 text-primary" /> Create New Post</CardTitle>
+                <CardDescription>Share a message and an optional photo with your fans.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                <PostCreator 
+                    currentArtistName={currentArtistName || "Artist"} 
+                    currentArtistProfilePictureUrl={currentProfilePictureDataUrl}
+                    postsStorageKey={ARTIST_POSTS_KEY}
+                />
+            </CardContent>
+        </Card>
+
+
          <footer className="text-center py-8 text-muted-foreground">
           <p>&copy; {new Date().getFullYear()} FanLink Hub. Manage your presence.</p>
         </footer>
@@ -259,5 +278,3 @@ export default function ArtistAdminPage() {
     </main>
   );
 }
-
-    

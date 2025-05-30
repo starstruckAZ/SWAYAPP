@@ -1,17 +1,22 @@
+
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
-import { Apple, Youtube, Settings, Music2, Link as LinkIconLucide } from "lucide-react";
+import Image from "next/image";
+import { Apple, Youtube, Settings, Music2, Link as LinkIconLucide, Heart, MessageCircle, Share2, UserCircle } from "lucide-react";
+import { formatDistanceToNow } from 'date-fns';
 import { ArtistInfo } from "@/components/fanlink/ArtistInfo";
 import { StreamingLinks } from "@/components/fanlink/StreamingLinks";
 import { Leaderboard } from "@/components/fanlink/Leaderboard";
 import { SpotifyIcon } from "@/components/icons/SpotifyIcon";
-import type { Fan, StreamingPlatform, ArtistProfile, ArtistLink } from "@/lib/types";
+import type { Fan, StreamingPlatform, ArtistProfile, Post } from "@/lib/types"; // Added Post
 import useLocalStorage from "@/hooks/use-local-storage";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -29,6 +34,7 @@ const FAN_POINTS_KEY = "fanlinkhub-fanPoints";
 const LEADERBOARD_KEY = "fanlinkhub-leaderboard";
 const FAN_NAME_KEY = "fanlinkhub-fanName";
 const ARTIST_PROFILE_KEY = "fanlinkhub-artistProfile";
+const ARTIST_POSTS_KEY = "fanlinkhub-artistPosts"; // Key for storing posts
 
 // Helper to get icon for a platform
 const getPlatformIcon = (platformName: string): React.ReactNode => {
@@ -43,11 +49,9 @@ const getPlatformIcon = (platformName: string): React.ReactNode => {
     return <Youtube className="w-7 h-7" />;
   }
   if (lowerCaseName.includes("soundcloud")) {
-    // Placeholder for SoundCloud, lucide-react doesn't have it by default
     return <Music2 className="w-7 h-7" />; 
   }
-  // Add more specific icons here for other platforms
-  return <LinkIconLucide className="w-7 h-7" />; // Generic link icon
+  return <LinkIconLucide className="w-7 h-7" />; 
 };
 
 
@@ -57,6 +61,7 @@ export default function FanLinkHubPage() {
   const [fanPoints, setFanPoints] = useLocalStorage<number>(FAN_POINTS_KEY, 0);
   const [leaderboard, setLeaderboard] = useLocalStorage<Fan[]>(LEADERBOARD_KEY, []);
   const [artistProfile, setArtistProfile] = useLocalStorage<ArtistProfile | null>(ARTIST_PROFILE_KEY, null);
+  const [artistPosts, setArtistPosts] = useLocalStorage<Post[]>(ARTIST_POSTS_KEY, []); // Load posts
   
   const [isMounted, setIsMounted] = useState(false);
   const [tempFanName, setTempFanName] = useState("");
@@ -106,7 +111,7 @@ export default function FanLinkHubPage() {
       } else {
         newLeaderboard = [...prevLeaderboard, { id: currentFanId, name, points }];
       }
-      return newLeaderboard.sort((a, b) => b.points - a.points).slice(0, 10); // Keep top 10
+      return newLeaderboard.sort((a, b) => b.points - a.points).slice(0, 10);
     });
   };
 
@@ -118,7 +123,7 @@ export default function FanLinkHubPage() {
     }
     const newPoints = fanPoints + pointsAwarded;
     setFanPoints(newPoints);
-    updateLeaderboard(fanName, newPoints);
+    if (fanName) updateLeaderboard(fanName, newPoints);
     toast({
       title: "Points Awarded!",
       description: `You earned ${pointsAwarded} points for visiting ${platformName}. Total: ${newPoints}`,
@@ -140,7 +145,7 @@ export default function FanLinkHubPage() {
         name: link.name,
         url: link.url,
         icon: getPlatformIcon(link.name),
-        points: 5, // Default points for custom links, can be adjusted
+        points: 5, 
       }));
     }
     return defaultPlatforms;
@@ -151,9 +156,10 @@ export default function FanLinkHubPage() {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen p-4 bg-background text-foreground">
         <div className="w-full max-w-2xl mx-auto space-y-8">
-          <div className="animate-pulse bg-card p-6 rounded-lg h-40 w-full"></div> {/* Adjusted height for artist info */}
+          <div className="animate-pulse bg-card p-6 rounded-lg h-40 w-full"></div> 
           <div className="animate-pulse bg-card p-6 rounded-lg h-48 w-full"></div>
           <div className="animate-pulse bg-card p-6 rounded-lg h-64 w-full"></div>
+          <div className="animate-pulse bg-card p-6 rounded-lg h-80 w-full mt-8"></div> {/* Placeholder for posts */}
         </div>
       </div>
     );
@@ -182,6 +188,58 @@ export default function FanLinkHubPage() {
         />
 
         <StreamingLinks platforms={streamingPlatforms} onLinkClick={handleLinkClick} />
+
+        {/* Artist Posts Section */}
+        {artistPosts.length > 0 && (
+          <Card className="w-full shadow-lg">
+            <CardHeader>
+              <CardTitle className="text-2xl">Artist Updates</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              {artistPosts.map(post => (
+                <Card key={post.id} className="bg-card-foreground/5 p-4 rounded-lg">
+                  <CardHeader className="p-0 mb-3">
+                    <div className="flex items-center space-x-3">
+                      <Avatar className="w-10 h-10 border">
+                        <AvatarImage src={post.artistProfilePictureUrl} alt={post.artistName} data-ai-hint="artist profile"/>
+                        <AvatarFallback>
+                          {post.artistName?.substring(0,1).toUpperCase() || <UserCircle size={20}/>}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div>
+                        <p className="font-semibold text-foreground">{post.artistName}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {formatDistanceToNow(new Date(post.timestamp), { addSuffix: true })}
+                        </p>
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="p-0">
+                    <p className="text-foreground whitespace-pre-wrap mb-3">{post.message}</p>
+                    {post.photoDataUrl && (
+                      <div className="my-3 rounded-lg overflow-hidden border">
+                        <Image src={post.photoDataUrl} alt="Post image" width={600} height={400} className="object-contain w-full" data-ai-hint="post image content"/>
+                      </div>
+                    )}
+                  </CardContent>
+                  <CardFooter className="p-0 mt-3 flex justify-between items-center text-muted-foreground">
+                     <div className="flex items-center space-x-4">
+                        <Button variant="ghost" size="sm" className="flex items-center space-x-1 group">
+                            <Heart className="w-5 h-5 group-hover:fill-red-500 group-hover:text-red-500" /> <span>{post.likes.length}</span>
+                        </Button>
+                        <Button variant="ghost" size="sm" className="flex items-center space-x-1 group">
+                            <MessageCircle className="w-5 h-5 group-hover:fill-blue-500 group-hover:text-blue-500" /> <span>{post.comments.length}</span>
+                        </Button>
+                     </div>
+                     {/* <Button variant="ghost" size="sm" className="flex items-center space-x-1 group">
+                        <Share2 className="w-5 h-5 group-hover:text-primary"/> <span>Share</span>
+                     </Button> */}
+                  </CardFooter>
+                </Card>
+              ))}
+            </CardContent>
+          </Card>
+        )}
 
         <Leaderboard fans={leaderboard} currentFanId={currentFanId} />
         
