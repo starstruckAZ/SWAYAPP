@@ -106,12 +106,24 @@ export default function TuneSparkFeedPage() {
     return null;
   }, [currentUser]);
 
+  // Moved hooks and assignments before conditional return
+  const settingsLink = currentUser?.role === 'artist' ? "/artist-admin" : "/login";
+  const sortedMockPosts = useMemo(() => [...mockPosts].sort((a,b) => b.timestamp - a.timestamp), []);
+  
+  const followedPosts = useMemo(() => {
+    if (fanUser) {
+      return sortedMockPosts.filter(post => MOCK_FOLLOWED_ARTIST_IDS.includes(post.artistId));
+    }
+    return [];
+  }, [fanUser, sortedMockPosts]);
+
   useEffect(() => {
     if (isMounted && !currentUser) {
       router.push('/login');
     }
   }, [isMounted, currentUser, router]);
 
+  // Conditional return is now AFTER all hooks have been declared
   if (!isMounted || !currentUser) {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen p-4 bg-background text-foreground">
@@ -126,17 +138,6 @@ export default function TuneSparkFeedPage() {
     );
   }
   
-  const settingsLink = currentUser?.role === 'artist' ? "/artist-admin" : "/login";
-
-  const sortedMockPosts = useMemo(() => [...mockPosts].sort((a,b) => b.timestamp - a.timestamp), []);
-  
-  const followedPosts = useMemo(() => {
-    if (fanUser) {
-      return sortedMockPosts.filter(post => MOCK_FOLLOWED_ARTIST_IDS.includes(post.artistId));
-    }
-    return [];
-  }, [fanUser, sortedMockPosts]);
-
   const renderPostCard = (post: Post) => (
     <Card key={post.id} className="w-full shadow-lg overflow-hidden">
       <CardHeader>
