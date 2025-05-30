@@ -1,0 +1,293 @@
+
+"use client";
+
+import React, { useState, useEffect, useMemo, ReactNode } from "react";
+import Link from "next/link";
+import Image from "next/image";
+import { useRouter, useParams } from "next/navigation";
+import { Settings, Heart, MessageCircle, UserCircle, ExternalLink, Music } from "lucide-react";
+import { formatDistanceToNow } from 'date-fns';
+
+import { TuneSparkLogo } from "@/components/icons/TuneSparkLogo";
+import type { Post, AppUser, Fan as FanType, ArtistProfile, StreamingPlatform as StreamingPlatformType, UserAccount } from "@/lib/types";
+import useLocalStorage from "@/hooks/use-local-storage";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardFooter } from "@/components/ui/card";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { ArtistInfo } from "@/components/fanlink/ArtistInfo";
+import { StreamingLinks } from "@/components/fanlink/StreamingLinks";
+import { Leaderboard } from "@/components/fanlink/Leaderboard";
+import { SpotifyIcon } from '@/components/icons/SpotifyIcon'; 
+import { useToast } from "@/hooks/use-toast";
+
+const CURRENT_USER_KEY = "tunespark-currentUser";
+const ALL_USERS_KEY = "tunespark-users";
+const ARTIST_PROFILE_BASE_KEY = "tunespark-artistProfile";
+const ARTIST_POSTS_BASE_KEY = "tunespark-artistPosts";
+
+// Helper to get platform icons
+const getPlatformIcon = (platformName: string): ReactNode => {
+  const name = platformName.toLowerCase();
+  if (name.includes("spotify")) return <SpotifyIcon className="w-6 h-6" />;
+  if (name.includes("apple") || name.includes("itunes")) return <Music className="w-6 h-6" />; // Placeholder
+  if (name.includes("youtube")) return <svg viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6"><path d="M10,15L15.19,12L10,9V15M21.56,7.17C21.69,7.64 21.78,8.27 21.84,9.07C21.91,9.87 21.94,10.56 21.94,11.16L22,12C22,14.19 21.84,15.8 21.56,16.83C21.31,17.73 20.73,18.31 19.83,18.56C19.36,18.69 18.73,18.78 17.93,18.84C17.13,18.91 16.44,18.94 15.84,18.94L12,19C7.81,19 6.2,18.84 5.17,18.56C4.27,18.31 3.69,17.73 3.44,16.83C3.31,16.36 3.22,15.73 3.16,14.93C3.09,14.13 3.06,13.44 3.06,12.84L3,12C3,9.81 3.16,8.2 3.44,7.17C3.69,6.27 4.27,5.69 5.17,5.44C5.64,5.31 6.27,5.22 7.07,5.16C7.87,5.09 8.56,5.06 9.16,5.06L12,5C16.19,5 17.8,5.16 18.83,5.44C19.73,5.69 20.31,6.27 20.56,7.17Z"></path></svg>;
+  return <ExternalLink className="w-6 h-6" />;
+};
+
+
+export default function ArtistProfilePage() {
+  const router = useRouter();
+  const params = useParams();
+  const { toast } = useToast();
+  const artistId = params.artistId as string;
+
+  const [currentUser, setCurrentUser] = useLocalStorage<AppUser | null>(CURRENT_USER_KEY, null);
+  const [allUsers, setAllUsers] = useLocalStorage<AppUser[]>(ALL_USERS_KEY, []);
+  
+  const artistProfileKey = useMemo(() => artistId ? `${ARTIST_PROFILE_BASE_KEY}-${artistId}` : null, [artistId]);
+  const artistPostsKey = useMemo(() => artistId ? `${ARTIST_POSTS_BASE_KEY}-${artistId}` : null, [artistId]);
+
+  const [artistProfile, setArtistProfile] = useLocalStorage<ArtistProfile | null>(artistProfileKey || "dummy-profile", null);
+  const [artistPosts, setArtistPosts] = useLocalStorage<Post[]>(artistPostsKey || "dummy-posts", []);
+
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
+  const fanUser = useMemo(() => {
+    if (currentUser && currentUser.role === 'fan') {
+      return currentUser as FanType;
+    }
+    return null;
+  }, [currentUser]);
+
+  useEffect(() => {
+    if (isMounted && !currentUser) {
+      router.push('/login');
+    }
+  }, [isMounted, currentUser, router]);
+
+  const isFollowing = useMemo(() => {
+    if (!fanUser || !artistProfile || !artistProfile.followers) return false;
+    return artistProfile.followers.includes(fanUser.id);
+  }, [fanUser, artistProfile]);
+
+  const followerCount = useMemo(() => {
+    return artistProfile?.followers?.length || 0;
+  }, [artistProfile]);
+
+  const handleFollowToggle = () => {
+    if (!fanUser) {
+      toast({ title: "Login Required", description: "Please login as a fan to follow artists.", variant: "destructive" });
+      return;
+    }
+    if (!artistProfile || !artistProfileKey) return;
+
+    const fanId = fanUser.id;
+    let updatedFollowers = [...(artistProfile.followers || [])];
+    let fanPointsUpdate = 0;
+
+    if (updatedFollowers.includes(fanId)) {
+      updatedFollowers = updatedFollowers.filter(id => id !== fanId);
+      // Optional: Deduct points for unfollowing, or no change
+      toast({ title: "Unfollowed", description: `You are no longer following ${artistProfile.name}.` });
+    } else {
+      updatedFollowers.push(fanId);
+      fanPointsUpdate = 15; // Award points for following
+      toast({ title: "Followed!", description: `You are now following ${artistProfile.name}. You earned ${fanPointsUpdate} points!` });
+    }
+    
+    setArtistProfile({ ...artistProfile, followers: updatedFollowers });
+
+    if (fanPointsUpdate > 0) {
+      setAllUsers(prevUsers => 
+        prevUsers.map(u => 
+          u.id === fanId && u.role === 'fan' ? { ...u, points: (u as FanType).points + fanPointsUpdate } : u
+        )
+      );
+      if (currentUser && currentUser.id === fanId && currentUser.role === 'fan') {
+        setCurrentUser(prev => prev ? ({...prev, points: (prev as FanType).points + fanPointsUpdate }) as AppUser : null);
+      }
+    }
+  };
+  
+  const handleLinkClick = (points: number, platformName: string) => {
+    if (!fanUser) {
+        toast({ title: "Login to Earn Points", description: "Login as a fan to earn points for interacting.", variant: "default" });
+        return;
+    }
+    toast({
+      title: "Points Rewarded!",
+      description: `You earned ${points} points for visiting ${platformName}.`,
+    });
+    
+    setAllUsers(prevUsers => 
+        prevUsers.map(u => 
+          u.id === fanUser.id && u.role === 'fan' ? { ...u, points: (u as FanType).points + points } : u
+        )
+    );
+    if (currentUser && currentUser.id === fanUser.id && currentUser.role === 'fan') {
+      setCurrentUser(prev => prev ? ({...prev, points: (prev as FanType).points + points }) as AppUser : null);
+    }
+  };
+  
+  const streamingPlatforms: StreamingPlatformType[] = useMemo(() => {
+    if (!artistProfile || !artistProfile.links) return [];
+    return artistProfile.links.map(link => ({
+      name: link.name,
+      url: link.url,
+      icon: getPlatformIcon(link.name),
+      points: 10, // Default points for clicking a link
+    }));
+  }, [artistProfile]);
+
+  const leaderboardFans = useMemo(() => {
+    return allUsers.filter(u => u.role === 'fan').sort((a,b) => (b as FanType).points - (a as FanType).points) as FanType[];
+  }, [allUsers]);
+
+
+  if (!isMounted) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-screen p-4 bg-background text-foreground">
+        <TuneSparkLogo />
+        <p className="text-center text-xl mt-4">Loading artist profile...</p>
+      </div>
+    );
+  }
+
+  if (!artistProfile) {
+    return (
+       <main className="flex flex-col items-center min-h-screen p-4 md:p-8 bg-background text-foreground font-sans">
+        <div className="w-full max-w-2xl mx-auto space-y-8">
+          <header className="text-center py-6 relative">
+            <Link href="/">
+                <TuneSparkLogo />
+            </Link>
+            <div className="absolute top-4 right-0">
+                <Link href={currentUser?.role === 'artist' ? "/artist-admin" : "/login"} passHref>
+                <Button variant="ghost" size="icon" aria-label="Account Settings or Admin Panel">
+                    <Settings className="w-6 h-6 text-muted-foreground hover:text-primary" />
+                </Button>
+                </Link>
+            </div>
+            </header>
+            <Card>
+                <CardHeader><CardTitle>Artist Not Found</CardTitle></CardHeader>
+                <CardContent><p>The profile for this artist could not be loaded. It might not exist or is still being set up.</p>
+                <Button onClick={() => router.push('/')} className="mt-4">Back to Feed</Button>
+                </CardContent>
+            </Card>
+         </div>
+      </main>
+    );
+  }
+
+  const settingsLink = currentUser?.role === 'artist' ? "/artist-admin" : "/login";
+
+  return (
+    <main className="flex flex-col items-center min-h-screen p-4 md:p-8 bg-background text-foreground font-sans">
+      <div className="w-full max-w-2xl mx-auto space-y-8">
+        <header className="text-center py-6 relative">
+          <Link href="/">
+            <TuneSparkLogo />
+          </Link>
+          <div className="absolute top-4 right-0">
+            <Link href={settingsLink} passHref>
+              <Button variant="ghost" size="icon" aria-label="Account Settings or Admin Panel">
+                <Settings className="w-6 h-6 text-muted-foreground hover:text-primary" />
+              </Button>
+            </Link>
+          </div>
+        </header>
+
+        <ArtistInfo
+          artistName={artistProfile.name}
+          profilePictureUrl={artistProfile.profilePictureDataUrl}
+          loggedInFanUsername={fanUser?.username}
+          loggedInFanPoints={fanUser?.points}
+          followerCount={followerCount}
+          isFollowing={isFollowing}
+          onFollowToggle={handleFollowToggle}
+          isArtistProfileSetup={!!artistProfile?.name}
+          isFanLoggedIn={!!fanUser}
+        />
+
+        {streamingPlatforms.length > 0 && (
+            <Card>
+                <CardHeader><CardTitle className="flex items-center"><Music className="mr-2 text-primary"/> Listen Now</CardTitle></CardHeader>
+                <CardContent>
+                    <StreamingLinks platforms={streamingPlatforms} onLinkClick={handleLinkClick} />
+                </CardContent>
+            </Card>
+        )}
+
+        {leaderboardFans.length > 0 && (
+          <Leaderboard fans={leaderboardFans} currentFanId={fanUser?.id} />
+        )}
+
+        <h2 className="text-2xl font-bold tracking-tight text-center text-primary my-6">
+          Posts by {artistProfile.name}
+        </h2>
+
+        {artistPosts.sort((a,b) => b.timestamp - a.timestamp).map(post => (
+          <Card key={post.id} className="w-full shadow-lg overflow-hidden">
+            <CardHeader>
+              <div className="flex items-center space-x-3">
+                <Avatar className="w-10 h-10 border">
+                  <AvatarImage src={post.artistProfilePictureUrl || artistProfile.profilePictureDataUrl} alt={post.artistName} data-ai-hint="artist profile"/>
+                  <AvatarFallback>
+                    {post.artistName?.substring(0,1).toUpperCase() || <UserCircle size={20}/>}
+                  </AvatarFallback>
+                </Avatar>
+                <div>
+                  {/* Artist name on their own profile posts is not a link */}
+                  <p className="font-semibold text-foreground">{post.artistName}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {formatDistanceToNow(new Date(post.timestamp), { addSuffix: true })}
+                  </p>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="pt-0">
+              <p className="text-foreground whitespace-pre-wrap mb-3">{post.message}</p>
+              {post.photoDataUrl && (
+                <div className="my-3 rounded-lg overflow-hidden border aspect-video relative">
+                  <Image 
+                    src={post.photoDataUrl} 
+                    alt={`Post image by ${post.artistName}`} 
+                    fill 
+                    className="object-cover" 
+                    data-ai-hint="post image content social"
+                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 600px"
+                  />
+                </div>
+              )}
+            </CardContent>
+            <CardFooter className="pt-0 flex justify-between items-center text-muted-foreground">
+               <div className="flex items-center space-x-4">
+                  <Button variant="ghost" size="sm" className="flex items-center space-x-1 group hover:text-red-500">
+                      <Heart className="w-5 h-5 group-hover:fill-red-500" /> <span>{post.likes.length}</span>
+                  </Button>
+                  <Button variant="ghost" size="sm" className="flex items-center space-x-1 group hover:text-blue-500">
+                      <MessageCircle className="w-5 h-5 group-hover:fill-blue-500" /> <span>{post.comments.length}</span>
+                  </Button>
+               </div>
+            </CardFooter>
+          </Card>
+        ))}
+        
+        {artistPosts.length === 0 && (
+          <p className="text-center text-muted-foreground py-10">This artist hasn't posted yet.</p>
+        )}
+
+        <footer className="text-center py-8 text-muted-foreground">
+          <p>&copy; {new Date().getFullYear()} TuneSpark. Spark your connection.</p>
+        </footer>
+      </div>
+    </main>
+  );
+}
+
+    

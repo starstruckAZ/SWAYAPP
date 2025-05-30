@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import { Settings, Heart, MessageCircle, UserCircle } from "lucide-react";
 import { formatDistanceToNow } from 'date-fns';
 import { TuneSparkLogo } from "@/components/icons/TuneSparkLogo";
-import type { Post, AppUser, Fan as FanType } from "@/lib/types";
+import type { Post, AppUser, Fan as FanType, UserAccount } from "@/lib/types";
 import useLocalStorage from "@/hooks/use-local-storage";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardFooter } from "@/components/ui/card";
@@ -16,11 +16,11 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 const CURRENT_USER_KEY = "tunespark-currentUser";
 
-// Mock Posts Data
+// Mock Posts Data - Now includes artistId
 const mockPosts: Post[] = [
   {
     id: 'mockpost1',
-    artistId: 'artistMock1',
+    artistId: 'artistMock1', // Added
     artistName: 'The Groovy Group',
     artistProfilePictureUrl: 'https://placehold.co/100x100.png?text=GG',
     message: 'Excited to announce our new tour dates! Coming to a city near you. Check our website for details. 🎶🎸 #NewTour #LiveMusic',
@@ -33,7 +33,7 @@ const mockPosts: Post[] = [
   },
   {
     id: 'mockpost2',
-    artistId: 'artistMock2',
+    artistId: 'artistMock2', // Added
     artistName: 'Synthwave Sonata',
     artistProfilePictureUrl: 'https://placehold.co/100x100.png?text=SS',
     message: 'Studio vibes today! Working on some new tracks. What kind of sounds are you hoping to hear on the next album? 🤔🎧',
@@ -44,7 +44,7 @@ const mockPosts: Post[] = [
   },
   {
     id: 'mockpost3',
-    artistId: 'artistMock3',
+    artistId: 'artistMock3', // Added
     artistName: 'Acoustic Dreams',
     // No artist profile pic
     message: 'Just released a new acoustic cover on YouTube! Link in bio. Let me know what you think! ❤️',
@@ -106,7 +106,6 @@ export default function TuneSparkFeedPage() {
     );
   }
   
-  // Determine link for settings/admin icon
   const settingsLink = currentUser?.role === 'artist' ? "/artist-admin" : "/login";
 
 
@@ -151,7 +150,9 @@ export default function TuneSparkFeedPage() {
                   </AvatarFallback>
                 </Avatar>
                 <div>
-                  <p className="font-semibold text-foreground">{post.artistName}</p>
+                  <Link href={`/artist/${post.artistId}`}>
+                    <p className="font-semibold text-foreground hover:underline cursor-pointer">{post.artistName}</p>
+                  </Link>
                   <p className="text-xs text-muted-foreground">
                     {formatDistanceToNow(new Date(post.timestamp), { addSuffix: true })}
                   </p>
@@ -198,5 +199,6 @@ export default function TuneSparkFeedPage() {
     </main>
   );
 }
+    
 
     
