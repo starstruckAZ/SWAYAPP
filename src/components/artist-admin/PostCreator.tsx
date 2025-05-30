@@ -18,7 +18,7 @@ import { Send, ImagePlus, Loader2 } from 'lucide-react';
 
 const postSchema = z.object({
   message: z.string().min(1, "Message cannot be empty.").max(500, "Message is too long."),
-  photo: z.instanceof(FileList).optional()
+  photo: z.any().optional() // Changed from z.instanceof(FileList)
     .refine(files => !files || files.length === 0 || (files?.[0]?.type.startsWith("image/")), "Only image files are allowed.")
     .refine(files => !files || files.length === 0 || (files?.[0]?.size <= 2 * 1024 * 1024), "Photo must be less than 2MB."),
 });
@@ -139,7 +139,7 @@ export function PostCreator({ currentArtistId, currentArtistName, currentArtistP
           onChange={handlePhotoChange}
           className="mt-1 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/90"
         />
-        {errors.photo && <p className="text-destructive text-sm mt-1">{errors.photo.message}</p>}
+        {errors.photo && <p className="text-destructive text-sm mt-1">{errors.photo.message as string}</p>}
         {photoPreview && (
           <div className="mt-4">
             <Image src={photoPreview} alt="Photo preview" width={150} height={150} className="rounded-md object-cover border shadow-md" data-ai-hint="post content image"/>

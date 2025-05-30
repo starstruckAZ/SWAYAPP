@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -16,9 +17,9 @@ import Image from "next/image";
 
 const formSchema = z.object({
   songLyrics: z.string().min(10, "Lyrics must be at least 10 characters long."),
-  recentPhoto: z.instanceof(FileList).optional()
-    .refine(files => files === undefined || files.length <= 1, "Only one photo is allowed.")
-    .refine(files => files === undefined || files?.[0]?.type.startsWith("image/"), "Only image files are allowed."),
+  recentPhoto: z.any().optional() // Changed from z.instanceof(FileList)
+    .refine(files => files === undefined || files.length === 0 || files.length <= 1, "Only one photo is allowed.")
+    .refine(files => files === undefined || files.length === 0 || files?.[0]?.type.startsWith("image/"), "Only image files are allowed."),
 });
 
 type FormData = z.infer<typeof formSchema>;
@@ -131,7 +132,7 @@ export function AIPostIdeaGenerator({ artistName, fanEngagementPoints }: AIPostI
               className="mt-1 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/90"
               aria-invalid={errors.recentPhoto ? "true" : "false"}
             />
-             {errors.recentPhoto && <p className="text-destructive text-sm mt-1">{errors.recentPhoto.message}</p>}
+             {errors.recentPhoto && <p className="text-destructive text-sm mt-1">{errors.recentPhoto.message as string}</p>}
             {photoPreview && (
               <div className="mt-2">
                 <Image src={photoPreview} alt="Photo preview" width={100} height={100} className="rounded-md object-cover" data-ai-hint="artist photo"/>

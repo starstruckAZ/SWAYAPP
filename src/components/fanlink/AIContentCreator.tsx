@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -16,8 +17,8 @@ import Image from "next/image";
 
 const formSchema = z.object({
   lyrics: z.string().min(10, "Lyrics must be at least 10 characters long."),
-  photo: z.instanceof(FileList)
-    .refine(files => files.length > 0, "A photo is required.")
+  photo: z.any() // Changed from z.instanceof(FileList)
+    .refine(files => files && files.length > 0, "A photo is required.")
     .refine(files => files?.[0]?.type.startsWith("image/"), "Only image files are allowed."),
 });
 
@@ -128,7 +129,7 @@ export function AIContentCreator({ artistName }: AIContentCreatorProps) {
               className="mt-1 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/90"
               aria-invalid={errors.photo ? "true" : "false"}
             />
-            {errors.photo && <p className="text-destructive text-sm mt-1">{errors.photo.message}</p>}
+            {errors.photo && <p className="text-destructive text-sm mt-1">{errors.photo.message as string}</p>}
              {photoPreview && (
               <div className="mt-2">
                 <Image src={photoPreview} alt="Photo preview" width={100} height={100} className="rounded-md object-cover" data-ai-hint="song inspiration"/>
