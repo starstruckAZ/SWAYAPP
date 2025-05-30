@@ -5,18 +5,17 @@ import type { ChangeEvent } from 'react';
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
-import { useForm, useFieldArray, type SubmitHandler } from "react-hook-form"; // Removed Controller as it's not used
+import { useForm, useFieldArray, type SubmitHandler } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-// import { Separator } from "@/components/ui/separator"; // Separator not used
 import { useToast } from "@/hooks/use-toast";
 import useLocalStorage from '@/hooks/use-local-storage';
-import type { ArtistProfile } from '@/lib/types'; // ArtistLink not directly used here, but part of ArtistProfile
-import { Trash2, PlusCircle, User, Link as LinkIcon, Save, Home } from 'lucide-react'; // Removed Upload icon as it's not explicitly used by a component
+import type { ArtistProfile } from '@/lib/types';
+import { Trash2, PlusCircle, User, Link as LinkIcon, Save, Home } from 'lucide-react';
 
 const ARTIST_PROFILE_KEY = "fanlinkhub-artistProfile";
 
@@ -28,7 +27,7 @@ const linkSchema = z.object({
 
 const artistProfileSchema = z.object({
   name: z.string().min(1, "Artist name is required."),
-  profilePictureDataUrl: z.string().optional(), // This means string | undefined
+  profilePictureDataUrl: z.string().optional(),
   links: z.array(linkSchema),
 });
 
@@ -46,7 +45,7 @@ export default function ArtistAdminPage() {
     resolver: zodResolver(artistProfileSchema),
     defaultValues: {
       name: "",
-      profilePictureDataUrl: undefined, // Changed from "" to undefined
+      profilePictureDataUrl: undefined,
       links: [],
     }
   });
@@ -63,7 +62,6 @@ export default function ArtistAdminPage() {
   useEffect(() => {
     if (isMounted) {
       if (storedProfile) {
-        // Ensure profilePictureDataUrl is undefined if not present or null in storedProfile
         const profileToReset = {
           ...storedProfile,
           profilePictureDataUrl: storedProfile.profilePictureDataUrl || undefined,
@@ -72,7 +70,7 @@ export default function ArtistAdminPage() {
       } else {
         reset({
           name: "",
-          profilePictureDataUrl: undefined, // Changed from "" to undefined
+          profilePictureDataUrl: undefined,
           links: [],
         });
       }
@@ -101,6 +99,7 @@ export default function ArtistAdminPage() {
           description: "Profile picture must be less than 2MB.",
           variant: "destructive",
         });
+        e.target.value = ""; // Clear the file input
         return;
       }
       if (!file.type.startsWith("image/")) {
@@ -109,6 +108,7 @@ export default function ArtistAdminPage() {
           description: "Please select an image file.",
           variant: "destructive",
         });
+        e.target.value = ""; // Clear the file input
         return;
       }
       const reader = new FileReader();
@@ -118,7 +118,6 @@ export default function ArtistAdminPage() {
       };
       reader.readAsDataURL(file);
     } else {
-      // If no file is selected (e.g., user cancels file dialog), clear the picture
       setValue("profilePictureDataUrl", undefined, { shouldDirty: true });
     }
   };
@@ -129,7 +128,8 @@ export default function ArtistAdminPage() {
       title: "Profile Saved",
       description: "Your artist profile has been updated.",
     });
-    // router.push('/'); // Optional: redirect to home page after save
+    // After saving, reset the form with the saved data to update isDirty state
+    reset(data); 
   };
 
   if (!isMounted) {
@@ -187,9 +187,6 @@ export default function ArtistAdminPage() {
                   id="profilePicture"
                   type="file"
                   accept="image/*"
-                  // Use a new key to force re-render if the value is programmatically cleared
-                  // This helps if the user tries to upload the same file after clearing it
-                  key={currentProfilePictureDataUrl || 'empty-file-input'} 
                   onChange={handleProfilePictureChange}
                   className="mt-1 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/90"
                 />
@@ -262,3 +259,5 @@ export default function ArtistAdminPage() {
     </main>
   );
 }
+
+    
