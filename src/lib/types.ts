@@ -1,4 +1,5 @@
 
+
 export interface UserAccount {
   id: string;
   username: string;
@@ -90,4 +91,8 @@ export interface NewsItem {
   category: "Film" | "TV" | "Music" | "Celebrity" | "Gaming" | "Pop Culture" | "Art" | "Comedy" | "Industry";
   timestamp: number; // For potential sorting
   description?: string; // Short description or snippet
+  dataAiHint?: string; // For placeholder image generation
 }
+
+
+    

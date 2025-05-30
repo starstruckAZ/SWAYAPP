@@ -5,7 +5,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Settings, Heart, MessageCircle, UserCircle, List, BarChart3, Users, Home, PlusSquare, Tag, Layers, Newspaper } from "lucide-react";
+import { Settings, Heart, MessageCircle, UserCircle, List, BarChart3, Users, Home, PlusSquare, Tag, Layers, Newspaper, Filter, ChevronsDown } from "lucide-react";
 import { formatDistanceToNow } from 'date-fns';
 
 import { SwayLogo } from "@/components/icons/SwayLogo";
@@ -16,11 +16,19 @@ import { Card, CardContent, CardHeader, CardFooter, CardTitle } from "@/componen
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 
 const CURRENT_USER_KEY = "sway-currentUser";
 const ARTIST_PROFILE_BASE_KEY = "sway-artistProfile"; 
 
 const MOCK_BASE_TIMESTAMP = new Date('2024-07-30T10:00:00Z').getTime();
+const NEWS_ITEMS_PER_PAGE = 5;
 
 const mockPosts: Post[] = [
   {
@@ -82,76 +90,20 @@ const mockPosts: Post[] = [
   },
 ];
 
-// For "Following" tab simulation
 const MOCK_FOLLOWED_ARTIST_IDS = ['artistMock1', 'artistMock3'];
 
 const mockNewsItems: NewsItem[] = [
-  {
-    id: 'news1',
-    headline: 'Blockbuster Movie Sequel Announced for Next Summer',
-    sourceName: 'Variety',
-    sourceUrl: 'https://variety.com',
-    articleUrl: 'https://variety.com/article1',
-    thumbnailUrl: 'https://placehold.co/300x200.png',
-    category: 'Film',
-    timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 5,
-    description: 'The highly anticipated sequel to the summer hit "Galactic Warriors" is set to start production soon.'
-  },
-  {
-    id: 'news2',
-    headline: 'Pop Sensation Drops Surprise Album, Tops Charts Instantly',
-    sourceName: 'Billboard',
-    sourceUrl: 'https://billboard.com',
-    articleUrl: 'https://billboard.com/article2',
-    thumbnailUrl: 'https://placehold.co/300x200.png',
-    category: 'Music',
-    timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 2,
-    description: 'Just hours after its surprise release, the new album from Aura has dethroned all competition.'
-  },
-  {
-    id: 'news3',
-    headline: 'New Art Installation Transforms City Square',
-    sourceName: 'Artnet News',
-    sourceUrl: 'https://news.artnet.com',
-    articleUrl: 'https://news.artnet.com/article3',
-    thumbnailUrl: 'https://placehold.co/300x200.png',
-    category: 'Art',
-    timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 5,
-    description: 'A breathtaking new public art piece by visionary artist "Seraph" unveiled today.'
-  },
-  {
-    id: 'news4',
-    headline: 'Beloved Sitcom Renewed for Two More Seasons',
-    sourceName: 'The Hollywood Reporter',
-    sourceUrl: 'https://hollywoodreporter.com',
-    articleUrl: 'https://hollywoodreporter.com/article4',
-    thumbnailUrl: 'https://placehold.co/300x200.png',
-    category: 'TV',
-    timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 26,
-    description: 'Fans of "Cubicle Life" can rejoice as the hit comedy gets a multi-season renewal.'
-  },
-   {
-    id: 'news5',
-    headline: 'Indie Game "Pixel Odyssey" Becomes Viral Hit',
-    sourceName: 'IGN',
-    sourceUrl: 'https://ign.com',
-    articleUrl: 'https://ign.com/article5',
-    thumbnailUrl: 'https://placehold.co/300x200.png',
-    category: 'Gaming',
-    timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 8,
-    description: 'The charming retro-style RPG "Pixel Odyssey" has captured the hearts of gamers worldwide.'
-  },
-  {
-    id: 'news6',
-    headline: 'Comedy Special "Laugh Riot" Breaks Streaming Records',
-    sourceName: 'Vulture',
-    sourceUrl: 'https://vulture.com',
-    articleUrl: 'https://vulture.com/article6',
-    thumbnailUrl: 'https://placehold.co/300x200.png',
-    category: 'Comedy',
-    timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 12,
-    description: 'Comedian Sparky Jokeson\'s new special is the most-watched comedy event this year.'
-  }
+  { id: 'news1', headline: 'Blockbuster Movie Sequel Announced for Next Summer', sourceName: 'Variety', sourceUrl: 'https://variety.com', articleUrl: '#', thumbnailUrl: 'https://placehold.co/300x200.png', category: 'Film', timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 5, description: 'The highly anticipated sequel to "Galactic Warriors" is set to start production soon.', dataAiHint: "movie film" },
+  { id: 'news2', headline: 'Pop Sensation Drops Surprise Album, Tops Charts Instantly', sourceName: 'Billboard', sourceUrl: 'https://billboard.com', articleUrl: '#', thumbnailUrl: 'https://placehold.co/300x200.png', category: 'Music', timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 2, description: 'Aura\'s new album has dethroned all competition.', dataAiHint: "music pop" },
+  { id: 'news3', headline: 'New Art Installation Transforms City Square', sourceName: 'Artnet News', sourceUrl: 'https://news.artnet.com', articleUrl: '#', thumbnailUrl: 'https://placehold.co/300x200.png', category: 'Art', timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 5, description: 'A breathtaking public art piece by visionary artist "Seraph" unveiled today.', dataAiHint: "art installation" },
+  { id: 'news4', headline: 'Beloved Sitcom Renewed for Two More Seasons', sourceName: 'The Hollywood Reporter', sourceUrl: 'https://hollywoodreporter.com', articleUrl: '#', thumbnailUrl: 'https://placehold.co/300x200.png', category: 'TV', timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 26, description: 'Fans of "Cubicle Life" can rejoice.', dataAiHint: "tv series" },
+  { id: 'news5', headline: 'Indie Game "Pixel Odyssey" Becomes Viral Hit', sourceName: 'IGN', sourceUrl: 'https://ign.com', articleUrl: '#', thumbnailUrl: 'https://placehold.co/300x200.png', category: 'Gaming', timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 8, description: 'The charming retro-style RPG "Pixel Odyssey" captured hearts worldwide.', dataAiHint: "video game" },
+  { id: 'news6', headline: 'Comedy Special "Laugh Riot" Breaks Streaming Records', sourceName: 'Vulture', sourceUrl: 'https://vulture.com', articleUrl: '#', thumbnailUrl: 'https://placehold.co/300x200.png', category: 'Comedy', timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 12, description: 'Sparky Jokeson\'s new special is the most-watched comedy event.', dataAiHint: "comedy standup" },
+  { id: 'news7', headline: 'Music Festival Announces Star-Studded Lineup', sourceName: 'Rolling Stone', sourceUrl: 'https://rollingstone.com', articleUrl: '#', thumbnailUrl: 'https://placehold.co/300x200.png', category: 'Music', timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 15, description: 'The annual "Sound Wave" festival reveals its headliners for this year.', dataAiHint: "music festival" },
+  { id: 'news8', headline: 'Celebrity Chef Opens New Restaurant in Downtown', sourceName: 'Eater', sourceUrl: 'https://eater.com', articleUrl: '#', thumbnailUrl: 'https://placehold.co/300x200.png', category: 'Celebrity', timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 18, description: 'Chef Antoine famed for his fusion cuisine expands his culinary empire.', dataAiHint: "celebrity food" },
+  { id: 'news9', headline: 'Tech Giant Unveils Next-Gen VR Headset', sourceName: 'The Verge', sourceUrl: 'https://theverge.com', articleUrl: '#', thumbnailUrl: 'https://placehold.co/300x200.png', category: 'Gaming', timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 20, description: 'The new "VirtuaView X" promises unparalleled immersion for gamers and professionals.', dataAiHint: "vr headset" },
+  { id: 'news10', headline: 'Fashion Week Highlights Sustainable Designs', sourceName: 'Vogue Business', sourceUrl: 'https://voguebusiness.com', articleUrl: '#', thumbnailUrl: 'https://placehold.co/300x200.png', category: 'Art', timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 22, description: 'Designers focus on eco-friendly materials and ethical production in the latest collections.', dataAiHint: "fashion design" },
+  { id: 'news11', headline: 'Documentary on Climate Change Wins Major Award', sourceName: 'IndieWire', sourceUrl: 'https://indiewire.com', articleUrl: '#', thumbnailUrl: 'https://placehold.co/300x200.png', category: 'Film', timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 24 * 2, description: '"The Last Glacier" has been recognized for its powerful message and stunning cinematography.', dataAiHint: "documentary film" },
 ];
 
 
@@ -160,7 +112,6 @@ const PostTimestampDisplay = ({ timestamp }: { timestamp: number }) => {
 
   useEffect(() => {
     setTimeAgo(formatDistanceToNow(new Date(timestamp), { addSuffix: true }));
-     // This effect should only run once on mount or if the timestamp changes.
   }, [timestamp]); 
 
   if (!timeAgo) return null; 
@@ -172,16 +123,18 @@ const PostTimestampDisplay = ({ timestamp }: { timestamp: number }) => {
 export default function SwayFeedPage() {
   const router = useRouter();
   const [currentUser, setCurrentUser] = useLocalStorage<AppUser | null>(CURRENT_USER_KEY, null);
+  const [isMounted, setIsMounted] = useState(false);
+  const [activeTab, setActiveTab] = useState("feed");
   
+  // News Tab State
+  const [visibleNewsCount, setVisibleNewsCount] = useState(NEWS_ITEMS_PER_PAGE);
+  const [selectedNewsCategory, setSelectedNewsCategory] = useState<string>("All");
+
   const loggedInArtistProfileForAvatarKey = useMemo(() => 
     currentUser && currentUser.role === 'artist' ? `${ARTIST_PROFILE_BASE_KEY}-${currentUser.id}` : 'sway-dummy-profile-key-mainfeedpage',
   [currentUser]);
   const [loggedInArtistProfileForAvatar, setLoggedInArtistProfileForAvatar] = useLocalStorage<ArtistProfile | null>(loggedInArtistProfileForAvatarKey, null);
 
-
-  const [isMounted, setIsMounted] = useState(false);
-  const [activeTab, setActiveTab] = useState("feed");
-  
   const fanUser = useMemo(() => {
     if (currentUser && currentUser.role === 'fan') {
       return currentUser as FanType;
@@ -214,9 +167,31 @@ export default function SwayFeedPage() {
     return [];
   }, [fanUser, sortedMockPosts]);
 
-  const sortedNewsItems = useMemo(() => {
-    return [...mockNewsItems].sort((a,b) => b.timestamp - a.timestamp)
+  const newsCategories = useMemo(() => {
+    const allCategories = mockNewsItems.map(item => item.category);
+    return ["All", ...Array.from(new Set(allCategories))];
   }, []);
+
+  const filteredNewsItems = useMemo(() => {
+    const sorted = [...mockNewsItems].sort((a,b) => b.timestamp - a.timestamp);
+    if (selectedNewsCategory === "All") {
+      return sorted;
+    }
+    return sorted.filter(item => item.category === selectedNewsCategory);
+  }, [selectedNewsCategory]);
+
+  const displayedNewsItems = useMemo(() => {
+    return filteredNewsItems.slice(0, visibleNewsCount);
+  }, [filteredNewsItems, visibleNewsCount]);
+
+  const handleLoadMoreNews = () => {
+    setVisibleNewsCount(prevCount => prevCount + NEWS_ITEMS_PER_PAGE);
+  };
+
+  useEffect(() => {
+    // Reset visible count when category changes
+    setVisibleNewsCount(NEWS_ITEMS_PER_PAGE);
+  }, [selectedNewsCategory]);
 
 
   if (!isMounted || !currentUser) {
@@ -301,13 +276,13 @@ export default function SwayFeedPage() {
 
   const renderNewsItemCard = (item: NewsItem) => (
     <Card key={item.id} className="w-full shadow-lg overflow-hidden flex flex-col sm:flex-row">
-      <div className="sm:w-1/3 w-full h-48 sm:h-auto relative overflow-hidden">
+      <div className="sm:w-1/3 w-full h-48 sm:h-auto relative overflow-hidden rounded-t-lg sm:rounded-l-lg sm:rounded-t-none">
         <Image
           src={item.thumbnailUrl}
           alt={`Thumbnail for ${item.headline}`}
           fill
           className="object-cover"
-          data-ai-hint={`${item.category.toLowerCase()} news`}
+          data-ai-hint={item.dataAiHint || `${item.category.toLowerCase()} news`}
           sizes="(max-width: 640px) 100vw, (max-width: 768px) 33vw, 200px"
         />
       </div>
@@ -387,11 +362,11 @@ export default function SwayFeedPage() {
         )}
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-4 mb-6"> {/* Updated to grid-cols-4 */}
+          <TabsList className="grid w-full grid-cols-4 mb-6">
             <TabsTrigger value="feed" className="py-3 text-sm md:text-base">
               <List className="mr-1 md:mr-2 h-4 w-4 md:h-auto md:w-auto" /> Feed
             </TabsTrigger>
-            <TabsTrigger value="news" className="py-3 text-sm md:text-base"> {/* New News Tab */}
+            <TabsTrigger value="news" className="py-3 text-sm md:text-base">
               <Newspaper className="mr-1 md:mr-2 h-4 w-4 md:h-auto md:w-auto" /> News
             </TabsTrigger>
             <TabsTrigger value="updates" className="py-3 text-sm md:text-base">
@@ -414,13 +389,33 @@ export default function SwayFeedPage() {
           </TabsContent>
 
           <TabsContent value="news" className="space-y-6">
-            <h1 className="text-3xl font-bold tracking-tight text-center text-primary">
-              Latest News
-            </h1>
-            {sortedNewsItems.length > 0 ? (
-              sortedNewsItems.map(renderNewsItemCard)
+            <div className="flex flex-col sm:flex-row justify-between items-center mb-6 gap-4">
+              <h1 className="text-3xl font-bold tracking-tight text-center sm:text-left text-primary">
+                Latest News
+              </h1>
+              <div className="flex items-center gap-2 w-full sm:w-auto">
+                <Filter className="w-5 h-5 text-muted-foreground"/>
+                <Select value={selectedNewsCategory} onValueChange={setSelectedNewsCategory}>
+                  <SelectTrigger className="w-full sm:w-[180px] bg-card">
+                    <SelectValue placeholder="Filter by category..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {newsCategories.map(category => (
+                      <SelectItem key={category} value={category}>{category}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            {displayedNewsItems.length > 0 ? (
+              displayedNewsItems.map(renderNewsItemCard)
             ) : (
-              <p className="text-center text-muted-foreground py-10">No news items available at the moment.</p>
+              <p className="text-center text-muted-foreground py-10">No news items match your filter.</p>
+            )}
+            {filteredNewsItems.length > visibleNewsCount && (
+              <Button onClick={handleLoadMoreNews} variant="outline" className="w-full py-3">
+                <ChevronsDown className="mr-2 h-5 w-5" /> Load More News
+              </Button>
             )}
           </TabsContent>
 
@@ -460,3 +455,5 @@ export default function SwayFeedPage() {
     </main>
   );
 }
+
+    
