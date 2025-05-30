@@ -29,13 +29,15 @@ const linkSchema = z.object({
   url: z.string().url("Please enter a valid URL."),
 });
 
-const artistProfileSchema = z.object({
+// Note: 'followers' is not part of the form schema as it's managed by fan interactions,
+// but it is part of the ArtistProfile type and needs to be preserved.
+const artistProfileFormSchema = z.object({
   name: z.string().min(1, "Artist name is required."),
   profilePictureDataUrl: z.string().optional(),
   links: z.array(linkSchema),
 });
 
-type ArtistProfileFormData = z.infer<typeof artistProfileSchema>;
+type ArtistProfileFormData = z.infer<typeof artistProfileFormSchema>;
 
 export default function ArtistAdminPage() {
   const router = useRouter();
@@ -46,7 +48,7 @@ export default function ArtistAdminPage() {
   const [isMounted, setIsMounted] = useState(false);
 
   const { control, register, handleSubmit, reset, setValue, watch, formState: { errors, isDirty } } = useForm<ArtistProfileFormData>({
-    resolver: zodResolver(artistProfileSchema),
+    resolver: zodResolver(artistProfileFormSchema),
     defaultValues: {
       name: "",
       profilePictureDataUrl: undefined,
@@ -66,9 +68,12 @@ export default function ArtistAdminPage() {
   useEffect(() => {
     if (isMounted) {
       if (storedProfile) {
-        const profileToReset = {
-          ...storedProfile,
+        // When resetting form, only use fields managed by the form.
+        // 'followers' will be handled during save.
+        const profileToReset: ArtistProfileFormData = {
+          name: storedProfile.name,
           profilePictureDataUrl: storedProfile.profilePictureDataUrl || undefined,
+          links: storedProfile.links,
         };
         reset(profileToReset);
       } else {
@@ -128,11 +133,18 @@ export default function ArtistAdminPage() {
   };
 
   const onSubmitArtistProfile: SubmitHandler<ArtistProfileFormData> = (data) => {
-    setStoredProfile(data);
+    // Create the full ArtistProfile object, preserving existing followers
+    // or initializing if new.
+    const updatedProfile: ArtistProfile = {
+      ...data, // Contains name, profilePictureDataUrl, links from the form
+      followers: storedProfile?.followers || [], // Preserve existing followers or initialize
+    };
+    setStoredProfile(updatedProfile);
     toast({
       title: "Profile Saved",
       description: "Your artist profile has been updated.",
     });
+    // Reset the form with the form-specific data, but the full profile is now stored.
     reset(data); 
   };
 

@@ -21,6 +21,7 @@ export interface ArtistProfile {
   name: string;
   profilePictureDataUrl?: string;
   links: ArtistLink[];
+  followers: string[]; // Array of fan IDs
 }
 
 // New types for Posts, Comments, and Likes

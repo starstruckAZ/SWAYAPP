@@ -4,13 +4,13 @@
 import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Apple, Youtube, Settings, Music2, Link as LinkIconLucide, Heart, MessageCircle, UserCircle } from "lucide-react";
+import { Apple, Youtube, Settings, Music2, Link as LinkIconLucide, Heart, MessageCircle, UserCircle, UserPlus, UserCheck, Users } from "lucide-react";
 import { formatDistanceToNow } from 'date-fns';
 import { ArtistInfo } from "@/components/fanlink/ArtistInfo";
 import { StreamingLinks } from "@/components/fanlink/StreamingLinks";
 import { Leaderboard } from "@/components/fanlink/Leaderboard";
 import { SpotifyIcon } from "@/components/icons/SpotifyIcon";
-import { TuneSparkLogo } from "@/components/icons/TuneSparkLogo"; // Added TuneSparkLogo
+import { TuneSparkLogo } from "@/components/icons/TuneSparkLogo";
 import type { Fan, StreamingPlatform, ArtistProfile, Post } from "@/lib/types";
 import useLocalStorage from "@/hooks/use-local-storage";
 import { useToast } from "@/hooks/use-toast";
@@ -29,13 +29,15 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
-const DEFAULT_ARTIST_NAME = "Your Favorite Artist"; // Updated default
+const DEFAULT_ARTIST_NAME = "Your Favorite Artist";
 const CURRENT_FAN_ID_KEY = "tunespark-currentFanId";
 const FAN_POINTS_KEY = "tunespark-fanPoints";
 const LEADERBOARD_KEY = "tunespark-leaderboard";
 const FAN_NAME_KEY = "tunespark-fanName";
 const ARTIST_PROFILE_KEY = "tunespark-artistProfile";
 const ARTIST_POSTS_KEY = "tunespark-artistPosts";
+
+const POINTS_FOR_FOLLOW = 15;
 
 const getPlatformIcon = (platformName: string): React.ReactNode => {
   const lowerCaseName = platformName.toLowerCase();
@@ -51,7 +53,6 @@ const getPlatformIcon = (platformName: string): React.ReactNode => {
   if (lowerCaseName.includes("soundcloud")) {
     return <Music2 className="w-7 h-7" />;
   }
-  // Add more platform checks here if needed
   return <LinkIconLucide className="w-7 h-7" />;
 };
 
@@ -87,7 +88,7 @@ export default function TuneSparkPage() {
   const handleSetFanName = () => {
     if (tempFanName.trim()) {
       setFanName(tempFanName.trim());
-      updateLeaderboard(tempFanName.trim(), fanPoints);
+      updateLeaderboard(tempFanName.trim(), fanPoints, currentFanId);
       setIsNameModalOpen(false);
       setTempFanName("");
     } else {
@@ -99,18 +100,18 @@ export default function TuneSparkPage() {
     }
   };
 
-  const updateLeaderboard = (name: string, points: number) => {
-    if (!currentFanId || !name) return;
+  const updateLeaderboard = (name: string, points: number, fanIdToUpdate: string | null) => {
+    if (!fanIdToUpdate || !name) return;
 
     setLeaderboard(prevLeaderboard => {
-      const existingFanIndex = prevLeaderboard.findIndex(f => f.id === currentFanId);
+      const existingFanIndex = prevLeaderboard.findIndex(f => f.id === fanIdToUpdate);
       let newLeaderboard;
       if (existingFanIndex !== -1) {
         newLeaderboard = prevLeaderboard.map((f, index) => 
           index === existingFanIndex ? { ...f, name, points } : f
         );
       } else {
-        newLeaderboard = [...prevLeaderboard, { id: currentFanId, name, points }];
+        newLeaderboard = [...prevLeaderboard, { id: fanIdToUpdate, name, points }];
       }
       return newLeaderboard.sort((a, b) => b.points - a.points).slice(0, 10);
     });
@@ -124,15 +125,57 @@ export default function TuneSparkPage() {
     }
     const newPoints = fanPoints + pointsAwarded;
     setFanPoints(newPoints);
-    if (fanName) updateLeaderboard(fanName, newPoints);
+    if (fanName && currentFanId) updateLeaderboard(fanName, newPoints, currentFanId);
     toast({
       title: "Points Awarded!",
       description: `You earned ${pointsAwarded} points for visiting ${platformName}. Total: ${newPoints}`,
     });
   };
 
+  const isFollowing = useMemo(() => {
+    if (!artistProfile || !currentFanId) return false;
+    return artistProfile.followers?.includes(currentFanId) || false;
+  }, [artistProfile, currentFanId]);
+
+  const handleFollowToggle = () => {
+    if (!currentFanId) {
+      toast({ title: "Error", description: "Fan ID not found. Please refresh.", variant: "destructive" });
+      return;
+    }
+    if (!fanName) {
+      setIsNameModalOpen(true);
+      toast({ title: "Set Your Name", description: "Please set your name to follow artists!" });
+      return;
+    }
+    if (!artistProfile) {
+        toast({ title: "Artist Not Found", description: "Cannot follow at this time.", variant: "destructive" });
+        return;
+    }
+
+    let newFollowers = [...(artistProfile.followers || [])];
+    let newFanPoints = fanPoints;
+
+    if (isFollowing) {
+      newFollowers = newFollowers.filter(id => id !== currentFanId);
+      // Optional: Deduct points for unfollowing, or no change. For now, no change.
+      toast({ title: "Unfollowed", description: `You are no longer following ${artistProfile.name}.` });
+    } else {
+      newFollowers.push(currentFanId);
+      newFanPoints += POINTS_FOR_FOLLOW;
+      setFanPoints(newFanPoints);
+      toast({ title: "Followed!", description: `You are now following ${artistProfile.name}. +${POINTS_FOR_FOLLOW} points!` });
+    }
+    
+    setArtistProfile(prev => prev ? { ...prev, followers: newFollowers } : null);
+    if (fanName) updateLeaderboard(fanName, newFanPoints, currentFanId);
+  };
+
+
   const displayedArtistName = useMemo(() => artistProfile?.name || DEFAULT_ARTIST_NAME, [artistProfile]);
   const displayedProfilePicture = useMemo(() => artistProfile?.profilePictureDataUrl, [artistProfile]);
+  const followerCount = useMemo(() => artistProfile?.followers?.length || 0, [artistProfile]);
+  const isArtistProfileSetup = useMemo(() => !!artistProfile?.name, [artistProfile]);
+
 
   const streamingPlatforms: StreamingPlatform[] = useMemo(() => {
     const defaultPlatforms: StreamingPlatform[] = [
@@ -146,7 +189,7 @@ export default function TuneSparkPage() {
         name: link.name,
         url: link.url,
         icon: getPlatformIcon(link.name),
-        points: 5, // Standard points for custom links
+        points: 5, 
       }));
     }
     return defaultPlatforms;
@@ -185,7 +228,11 @@ export default function TuneSparkPage() {
         <ArtistInfo 
           artistName={displayedArtistName} 
           fanPoints={fanPoints}
-          profilePictureUrl={displayedProfilePicture} 
+          profilePictureUrl={displayedProfilePicture}
+          followerCount={followerCount}
+          isFollowing={isFollowing}
+          onFollowToggle={handleFollowToggle}
+          isArtistProfileSetup={isArtistProfileSetup}
         />
 
         <StreamingLinks platforms={streamingPlatforms} onLinkClick={handleLinkClick} />
