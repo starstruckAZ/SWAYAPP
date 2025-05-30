@@ -61,6 +61,8 @@ export default function ArtistAdminPage() {
 
   useEffect(() => {
     setIsMounted(true);
+    // Consider adding a check here to redirect to /login?tab=artist if not "authenticated"
+    // For now, direct access is allowed post-login screen password.
   }, []);
 
   useEffect(() => {
@@ -289,3 +291,4 @@ export default function ArtistAdminPage() {
     </main>
   );
 }
+

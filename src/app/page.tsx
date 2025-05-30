@@ -4,6 +4,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { Apple, Youtube, Settings, Music2, Link as LinkIconLucide, Heart, MessageCircle, UserCircle, UserPlus, UserCheck, Users } from "lucide-react";
 import { formatDistanceToNow } from 'date-fns';
 import { ArtistInfo } from "@/components/fanlink/ArtistInfo";
@@ -15,19 +16,8 @@ import type { Fan, StreamingPlatform, ArtistProfile, Post } from "@/lib/types";
 import useLocalStorage from "@/hooks/use-local-storage";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 
 const DEFAULT_ARTIST_NAME = "Your Favorite Artist";
 const CURRENT_FAN_ID_KEY = "tunespark-currentFanId";
@@ -58,6 +48,7 @@ const getPlatformIcon = (platformName: string): React.ReactNode => {
 
 
 export default function TuneSparkPage() {
+  const router = useRouter();
   const [currentFanId, setCurrentFanId] = useLocalStorage<string | null>(CURRENT_FAN_ID_KEY, null);
   const [fanName, setFanName] = useLocalStorage<string | null>(FAN_NAME_KEY, null);
   const [fanPoints, setFanPoints] = useLocalStorage<number>(FAN_POINTS_KEY, 0);
@@ -66,9 +57,6 @@ export default function TuneSparkPage() {
   const [artistPosts, setArtistPosts] = useLocalStorage<Post[]>(ARTIST_POSTS_KEY, []);
   
   const [isMounted, setIsMounted] = useState(false);
-  const [tempFanName, setTempFanName] = useState("");
-  const [isNameModalOpen, setIsNameModalOpen] = useState(false);
-
   const { toast } = useToast();
 
   useEffect(() => {
@@ -81,24 +69,9 @@ export default function TuneSparkPage() {
 
   useEffect(() => {
     if(isMounted && !fanName && currentFanId) {
-      setIsNameModalOpen(true);
+      router.push('/login');
     }
-  }, [isMounted, fanName, currentFanId]);
-
-  const handleSetFanName = () => {
-    if (tempFanName.trim()) {
-      setFanName(tempFanName.trim());
-      updateLeaderboard(tempFanName.trim(), fanPoints, currentFanId);
-      setIsNameModalOpen(false);
-      setTempFanName("");
-    } else {
-      toast({
-        title: "Name Required",
-        description: "Please enter your name to join the leaderboard.",
-        variant: "destructive",
-      });
-    }
-  };
+  }, [isMounted, fanName, currentFanId, router]);
 
   const updateLeaderboard = (name: string, points: number, fanIdToUpdate: string | null) => {
     if (!fanIdToUpdate || !name) return;
@@ -119,8 +92,8 @@ export default function TuneSparkPage() {
 
   const handleLinkClick = (pointsAwarded: number, platformName: string) => {
     if (!fanName) {
-      setIsNameModalOpen(true);
-      toast({ title: "Set Your Name", description: "Please set your name to earn points!"});
+      router.push('/login');
+      toast({ title: "Set Your Name", description: "Please set your name via the login page to earn points!"});
       return;
     }
     const newPoints = fanPoints + pointsAwarded;
@@ -143,8 +116,8 @@ export default function TuneSparkPage() {
       return;
     }
     if (!fanName) {
-      setIsNameModalOpen(true);
-      toast({ title: "Set Your Name", description: "Please set your name to follow artists!" });
+      router.push('/login');
+      toast({ title: "Set Your Name", description: "Please set your name via the login page to follow artists!" });
       return;
     }
     if (!artistProfile) {
@@ -157,7 +130,6 @@ export default function TuneSparkPage() {
 
     if (isFollowing) {
       newFollowers = newFollowers.filter(id => id !== currentFanId);
-      // Optional: Deduct points for unfollowing, or no change. For now, no change.
       toast({ title: "Unfollowed", description: `You are no longer following ${artistProfile.name}.` });
     } else {
       newFollowers.push(currentFanId);
@@ -196,7 +168,7 @@ export default function TuneSparkPage() {
   }, [artistProfile]);
 
 
-  if (!isMounted) {
+  if (!isMounted || (!fanName && currentFanId)) { // Show loading if not mounted or if redirecting
     return (
       <div className="flex flex-col items-center justify-center min-h-screen p-4 bg-background text-foreground">
         <div className="w-full max-w-2xl mx-auto space-y-8">
@@ -217,7 +189,7 @@ export default function TuneSparkPage() {
             <TuneSparkLogo />
           </div>
           <div className="absolute top-4 right-0">
-            <Link href="/artist-admin" passHref>
+            <Link href="/login?tab=artist" passHref>
               <Button variant="ghost" size="icon" aria-label="Artist Admin Settings">
                 <Settings className="w-6 h-6 text-muted-foreground hover:text-primary" />
               </Button>
@@ -237,53 +209,44 @@ export default function TuneSparkPage() {
 
         <StreamingLinks platforms={streamingPlatforms} onLinkClick={handleLinkClick} />
 
-        {artistPosts.length > 0 && (
-          <Card className="w-full shadow-lg">
+        {artistPosts.sort((a,b) => b.timestamp - a.timestamp).map(post => (
+          <Card key={post.id} className="w-full shadow-lg">
             <CardHeader>
-              <CardTitle className="text-2xl">Artist Updates</CardTitle>
+              <div className="flex items-center space-x-3">
+                <Avatar className="w-10 h-10 border">
+                  <AvatarImage src={post.artistProfilePictureUrl} alt={post.artistName} data-ai-hint="artist profile"/>
+                  <AvatarFallback>
+                    {post.artistName?.substring(0,1).toUpperCase() || <UserCircle size={20}/>}
+                  </AvatarFallback>
+                </Avatar>
+                <div>
+                  <p className="font-semibold text-foreground">{post.artistName}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {formatDistanceToNow(new Date(post.timestamp), { addSuffix: true })}
+                  </p>
+                </div>
+              </div>
             </CardHeader>
-            <CardContent className="space-y-6">
-              {artistPosts.sort((a,b) => b.timestamp - a.timestamp).map(post => (
-                <Card key={post.id} className="bg-card-foreground/5 p-4 rounded-lg shadow-md">
-                  <CardHeader className="p-0 mb-3">
-                    <div className="flex items-center space-x-3">
-                      <Avatar className="w-10 h-10 border">
-                        <AvatarImage src={post.artistProfilePictureUrl} alt={post.artistName} data-ai-hint="artist profile"/>
-                        <AvatarFallback>
-                          {post.artistName?.substring(0,1).toUpperCase() || <UserCircle size={20}/>}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div>
-                        <p className="font-semibold text-foreground">{post.artistName}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {formatDistanceToNow(new Date(post.timestamp), { addSuffix: true })}
-                        </p>
-                      </div>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="p-0">
-                    <p className="text-foreground whitespace-pre-wrap mb-3">{post.message}</p>
-                    {post.photoDataUrl && (
-                      <div className="my-3 rounded-lg overflow-hidden border">
-                        <Image src={post.photoDataUrl} alt="Post image" width={600} height={400} className="object-contain w-full" data-ai-hint="post image content"/>
-                      </div>
-                    )}
-                  </CardContent>
-                  <CardFooter className="p-0 mt-3 flex justify-between items-center text-muted-foreground">
-                     <div className="flex items-center space-x-4">
-                        <Button variant="ghost" size="sm" className="flex items-center space-x-1 group hover:text-red-500">
-                            <Heart className="w-5 h-5 group-hover:fill-red-500" /> <span>{post.likes.length}</span>
-                        </Button>
-                        <Button variant="ghost" size="sm" className="flex items-center space-x-1 group hover:text-blue-500">
-                            <MessageCircle className="w-5 h-5 group-hover:fill-blue-500" /> <span>{post.comments.length}</span>
-                        </Button>
-                     </div>
-                  </CardFooter>
-                </Card>
-              ))}
+            <CardContent>
+              <p className="text-foreground whitespace-pre-wrap mb-3">{post.message}</p>
+              {post.photoDataUrl && (
+                <div className="my-3 rounded-lg overflow-hidden border">
+                  <Image src={post.photoDataUrl} alt="Post image" width={600} height={400} className="object-contain w-full" data-ai-hint="post image content"/>
+                </div>
+              )}
             </CardContent>
+            <CardFooter className="p-0 mt-3 flex justify-between items-center text-muted-foreground px-6 pb-4">
+               <div className="flex items-center space-x-4">
+                  <Button variant="ghost" size="sm" className="flex items-center space-x-1 group hover:text-red-500">
+                      <Heart className="w-5 h-5 group-hover:fill-red-500" /> <span>{post.likes.length}</span>
+                  </Button>
+                  <Button variant="ghost" size="sm" className="flex items-center space-x-1 group hover:text-blue-500">
+                      <MessageCircle className="w-5 h-5 group-hover:fill-blue-500" /> <span>{post.comments.length}</span>
+                  </Button>
+               </div>
+            </CardFooter>
           </Card>
-        )}
+        ))}
 
         <Leaderboard fans={leaderboard} currentFanId={currentFanId} />
         
@@ -291,29 +254,7 @@ export default function TuneSparkPage() {
           <p>&copy; {new Date().getFullYear()} {displayedArtistName} on TuneSpark. All rights reserved.</p>
         </footer>
       </div>
-
-      <AlertDialog open={isNameModalOpen} onOpenChange={setIsNameModalOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Welcome to TuneSpark!</AlertDialogTitle>
-            <AlertDialogDescription>
-              Please enter your name to appear on the leaderboard and track your points.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <Input 
-            placeholder="Your Name" 
-            value={tempFanName}
-            onChange={(e) => setTempFanName(e.target.value)}
-            className="my-4"
-          />
-          <AlertDialogFooter>
-            <AlertDialogAction onClick={handleSetFanName} disabled={!tempFanName.trim()}>
-              Save Name
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
     </main>
   );
 }
+
