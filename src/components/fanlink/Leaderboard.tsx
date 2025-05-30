@@ -1,17 +1,21 @@
+
 "use client";
 
-import type { Fan } from "@/lib/types";
+import type { Fan } from "@/lib/types"; // Fan type is now more specific
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Trophy, Star } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 interface LeaderboardProps {
-  fans: Fan[];
+  fans: Fan[]; // Expecting array of Fan objects (which include id, username, points, role)
   currentFanId?: string;
 }
 
 export function Leaderboard({ fans, currentFanId }: LeaderboardProps) {
-  const sortedFans = [...fans].sort((a, b) => b.points - a.points);
+  // Ensure we are only dealing with fans and sort them
+  const sortedFans = [...fans]
+    .filter(fan => fan.role === 'fan') // Explicitly filter for fans if the list might contain other user types
+    .sort((a, b) => b.points - a.points);
 
   return (
     <Card className="w-full shadow-lg">
@@ -38,10 +42,11 @@ export function Leaderboard({ fans, currentFanId }: LeaderboardProps) {
                     {index + 1}.
                   </span>
                   <Avatar className="h-9 w-9 mr-3">
-                    <AvatarImage src={`https://placehold.co/40x40.png?text=${fan.name.substring(0,1)}`} alt={fan.name} data-ai-hint="profile avatar" />
-                    <AvatarFallback>{fan.name.substring(0, 1).toUpperCase()}</AvatarFallback>
+                    {/* Use username for placeholder generation if available */}
+                    <AvatarImage src={`https://placehold.co/40x40.png?text=${fan.username.substring(0,1).toUpperCase()}`} alt={fan.username} data-ai-hint="profile avatar"/>
+                    <AvatarFallback>{fan.username.substring(0, 1).toUpperCase()}</AvatarFallback>
                   </Avatar>
-                  <span className="text-lg">{fan.name}</span>
+                  <span className="text-lg">{fan.username}</span>
                 </div>
                 <div className="flex items-center text-lg font-semibold text-primary">
                   {fan.points}

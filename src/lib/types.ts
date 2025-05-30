@@ -1,8 +1,21 @@
-export interface Fan {
+
+export interface UserAccount {
   id: string;
-  name: string;
+  username: string;
+  email: string;
+  role: 'fan' | 'artist';
+}
+
+export interface Fan extends UserAccount {
+  role: 'fan';
   points: number;
 }
+
+export interface Artist extends UserAccount {
+  role: 'artist';
+}
+
+export type AppUser = Fan | Artist;
 
 export interface StreamingPlatform {
   name: string;
@@ -18,29 +31,30 @@ export interface ArtistLink {
 }
 
 export interface ArtistProfile {
-  name: string;
+  artistId: string; // Links to UserAccount id
+  name: string; // This is the display name, could be different from username
   profilePictureDataUrl?: string;
   links: ArtistLink[];
-  followers: string[]; // Array of fan IDs
+  followers: string[]; // Array of fan UserAccount ids
 }
 
-// New types for Posts, Comments, and Likes
 export interface Comment {
-  id: string; // Unique ID for the comment
-  postId: string; // ID of the post this comment belongs to
-  fanId: string; // ID of the fan who made the comment
-  fanName: string; // Name of the fan
-  text: string; // Content of the comment
-  timestamp: number; // Unix timestamp of when the comment was made
+  id: string;
+  postId: string;
+  fanId: string;
+  fanName: string;
+  text: string;
+  timestamp: number;
 }
 
 export interface Post {
-  id: string; // Unique ID for the post
-  artistName: string; // Name of the artist at the time of posting
-  artistProfilePictureUrl?: string; // Profile picture of the artist at the time of posting
-  message: string; // Text message of the post
-  photoDataUrl?: string; // Optional photo for the post (as data URI)
-  timestamp: number; // Unix timestamp of when the post was created
-  likes: string[]; // Array of fanIds who liked the post
-  comments: Comment[]; // Array of Comment objects
+  id: string;
+  artistId: string; // Links to UserAccount id
+  artistName: string; // Display name of the artist at time of posting
+  artistProfilePictureUrl?: string;
+  message: string;
+  photoDataUrl?: string;
+  timestamp: number;
+  likes: string[]; // Array of fan UserAccount ids who liked the post
+  comments: Comment[];
 }

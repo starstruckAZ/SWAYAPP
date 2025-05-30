@@ -12,21 +12,22 @@ import { StreamingLinks } from "@/components/fanlink/StreamingLinks";
 import { Leaderboard } from "@/components/fanlink/Leaderboard";
 import { SpotifyIcon } from "@/components/icons/SpotifyIcon";
 import { TuneSparkLogo } from "@/components/icons/TuneSparkLogo";
-import type { Fan, StreamingPlatform, ArtistProfile, Post } from "@/lib/types";
+import type { Fan as FanType, StreamingPlatform, ArtistProfile, Post, AppUser } from "@/lib/types"; // Renamed Fan to FanType to avoid conflict
 import useLocalStorage from "@/hooks/use-local-storage";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
-const DEFAULT_ARTIST_NAME = "Your Favorite Artist";
-const CURRENT_FAN_ID_KEY = "tunespark-currentFanId";
-const FAN_POINTS_KEY = "tunespark-fanPoints";
-const LEADERBOARD_KEY = "tunespark-leaderboard";
-const FAN_NAME_KEY = "tunespark-fanName";
-const ARTIST_PROFILE_KEY = "tunespark-artistProfile";
-const ARTIST_POSTS_KEY = "tunespark-artistPosts";
+const DEFAULT_ARTIST_PROFILE_ID_FOR_FAN_PAGE = "defaultTuneSparkArtist"; // In a real app, this would be dynamic
+const ARTIST_PROFILE_BASE_KEY = "tunespark-artistProfile";
+const ARTIST_POSTS_BASE_KEY = "tunespark-artistPosts";
 
+const USERS_KEY = "tunespark-users";
+const CURRENT_USER_KEY = "tunespark-currentUser";
+const LEADERBOARD_KEY = "tunespark-leaderboard";
+
+const POINTS_FOR_LINK_CLICK = 5; // Default points for any link
 const POINTS_FOR_FOLLOW = 15;
 
 const getPlatformIcon = (platformName: string): React.ReactNode => {
@@ -49,75 +50,106 @@ const getPlatformIcon = (platformName: string): React.ReactNode => {
 
 export default function TuneSparkPage() {
   const router = useRouter();
-  const [currentFanId, setCurrentFanId] = useLocalStorage<string | null>(CURRENT_FAN_ID_KEY, null);
-  const [fanName, setFanName] = useLocalStorage<string | null>(FAN_NAME_KEY, null);
-  const [fanPoints, setFanPoints] = useLocalStorage<number>(FAN_POINTS_KEY, 0);
-  const [leaderboard, setLeaderboard] = useLocalStorage<Fan[]>(LEADERBOARD_KEY, []);
-  const [artistProfile, setArtistProfile] = useLocalStorage<ArtistProfile | null>(ARTIST_PROFILE_KEY, null);
-  const [artistPosts, setArtistPosts] = useLocalStorage<Post[]>(ARTIST_POSTS_KEY, []);
+  const [currentUser, setCurrentUser] = useLocalStorage<AppUser | null>(CURRENT_USER_KEY, null);
+  const [users, setUsers] = useLocalStorage<AppUser[]>(USERS_KEY, []);
+  const [leaderboard, setLeaderboard] = useLocalStorage<FanType[]>(LEADERBOARD_KEY, []);
+  
+  // For fan page, we load a specific artist's profile and posts.
+  // In a multi-artist platform, this ID would come from the route or user selection.
+  const [artistProfile, setArtistProfile] = useLocalStorage<ArtistProfile | null>(
+    `${ARTIST_PROFILE_BASE_KEY}-${DEFAULT_ARTIST_PROFILE_ID_FOR_FAN_PAGE}`, 
+    null
+  );
+  const [artistPosts, setArtistPosts] = useLocalStorage<Post[]>(
+    `${ARTIST_POSTS_BASE_KEY}-${DEFAULT_ARTIST_PROFILE_ID_FOR_FAN_PAGE}`,
+    []
+  );
   
   const [isMounted, setIsMounted] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
     setIsMounted(true);
-    if (!currentFanId) {
-      const newId = `fan_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-      setCurrentFanId(newId);
-    }
-  }, [currentFanId, setCurrentFanId]);
+  }, []);
 
   useEffect(() => {
-    if(isMounted && !fanName && currentFanId) {
+    if(isMounted && (!currentUser || currentUser.role !== 'fan')) {
       router.push('/login');
     }
-  }, [isMounted, fanName, currentFanId, router]);
+  }, [isMounted, currentUser, router]);
 
-  const updateLeaderboard = (name: string, points: number, fanIdToUpdate: string | null) => {
-    if (!fanIdToUpdate || !name) return;
+  const fanUser = useMemo(() => {
+    if (currentUser && currentUser.role === 'fan') {
+      return currentUser as FanType;
+    }
+    return null;
+  }, [currentUser]);
+
+  const updateLeaderboard = (fanToUpdate: FanType) => {
+    if (!fanToUpdate || !fanToUpdate.username) return;
 
     setLeaderboard(prevLeaderboard => {
-      const existingFanIndex = prevLeaderboard.findIndex(f => f.id === fanIdToUpdate);
+      const existingFanIndex = prevLeaderboard.findIndex(f => f.id === fanToUpdate.id);
       let newLeaderboard;
       if (existingFanIndex !== -1) {
         newLeaderboard = prevLeaderboard.map((f, index) => 
-          index === existingFanIndex ? { ...f, name, points } : f
+          index === existingFanIndex ? { ...fanToUpdate } : f
         );
       } else {
-        newLeaderboard = [...prevLeaderboard, { id: fanIdToUpdate, name, points }];
+        newLeaderboard = [...prevLeaderboard, { ...fanToUpdate }];
       }
       return newLeaderboard.sort((a, b) => b.points - a.points).slice(0, 10);
     });
   };
+  
+  const updateUserPoints = (userId: string, pointsToAdd: number): FanType | null => {
+    let updatedFan: FanType | null = null;
+    setUsers(prevUsers => {
+      const newUsers = prevUsers.map(u => {
+        if (u.id === userId && u.role === 'fan') {
+          updatedFan = { ...u, points: (u as FanType).points + pointsToAdd } as FanType;
+          return updatedFan;
+        }
+        return u;
+      });
+      return newUsers;
+    });
+    
+    if (updatedFan) {
+       // Also update currentUser if it's the one being changed
+      if (currentUser && currentUser.id === userId) {
+        setCurrentUser(updatedFan);
+      }
+      updateLeaderboard(updatedFan);
+    }
+    return updatedFan;
+  };
+
 
   const handleLinkClick = (pointsAwarded: number, platformName: string) => {
-    if (!fanName) {
+    if (!fanUser) {
       router.push('/login');
-      toast({ title: "Set Your Name", description: "Please set your name via the login page to earn points!"});
+      toast({ title: "Login Required", description: "Please login as a fan to earn points!"});
       return;
     }
-    const newPoints = fanPoints + pointsAwarded;
-    setFanPoints(newPoints);
-    if (fanName && currentFanId) updateLeaderboard(fanName, newPoints, currentFanId);
-    toast({
-      title: "Points Awarded!",
-      description: `You earned ${pointsAwarded} points for visiting ${platformName}. Total: ${newPoints}`,
-    });
+    const updatedFan = updateUserPoints(fanUser.id, pointsAwarded);
+    if (updatedFan) {
+      toast({
+        title: "Points Awarded!",
+        description: `You earned ${pointsAwarded} points for visiting ${platformName}. Total: ${updatedFan.points}`,
+      });
+    }
   };
 
   const isFollowing = useMemo(() => {
-    if (!artistProfile || !currentFanId) return false;
-    return artistProfile.followers?.includes(currentFanId) || false;
-  }, [artistProfile, currentFanId]);
+    if (!artistProfile || !fanUser) return false;
+    return artistProfile.followers?.includes(fanUser.id) || false;
+  }, [artistProfile, fanUser]);
 
   const handleFollowToggle = () => {
-    if (!currentFanId) {
-      toast({ title: "Error", description: "Fan ID not found. Please refresh.", variant: "destructive" });
-      return;
-    }
-    if (!fanName) {
+    if (!fanUser) {
       router.push('/login');
-      toast({ title: "Set Your Name", description: "Please set your name via the login page to follow artists!" });
+      toast({ title: "Login Required", description: "Please login as a fan to follow artists!" });
       return;
     }
     if (!artistProfile) {
@@ -126,24 +158,30 @@ export default function TuneSparkPage() {
     }
 
     let newFollowers = [...(artistProfile.followers || [])];
-    let newFanPoints = fanPoints;
+    let fanPointsChanged = false;
 
     if (isFollowing) {
-      newFollowers = newFollowers.filter(id => id !== currentFanId);
+      newFollowers = newFollowers.filter(id => id !== fanUser.id);
+      // Optionally: Deduct points for unfollowing? For now, no.
       toast({ title: "Unfollowed", description: `You are no longer following ${artistProfile.name}.` });
     } else {
-      newFollowers.push(currentFanId);
-      newFanPoints += POINTS_FOR_FOLLOW;
-      setFanPoints(newFanPoints);
+      newFollowers.push(fanUser.id);
+      updateUserPoints(fanUser.id, POINTS_FOR_FOLLOW);
+      fanPointsChanged = true; // Points were added
       toast({ title: "Followed!", description: `You are now following ${artistProfile.name}. +${POINTS_FOR_FOLLOW} points!` });
     }
     
-    setArtistProfile(prev => prev ? { ...prev, followers: newFollowers } : null);
-    if (fanName) updateLeaderboard(fanName, newFanPoints, currentFanId);
+    // Update artist profile in its own local storage
+    const updatedArtistProfile = { ...artistProfile, followers: newFollowers };
+    const artistProfileKey = `${ARTIST_PROFILE_BASE_KEY}-${DEFAULT_ARTIST_PROFILE_ID_FOR_FAN_PAGE}`;
+    localStorage.setItem(artistProfileKey, JSON.stringify(updatedArtistProfile)); // Direct update for simplicity here
+    setArtistProfile(updatedArtistProfile); // Update state
+
+    // No need to call updateLeaderboard here if updateUserPoints already does it
   };
 
 
-  const displayedArtistName = useMemo(() => artistProfile?.name || DEFAULT_ARTIST_NAME, [artistProfile]);
+  const displayedArtistName = useMemo(() => artistProfile?.name || "TuneSpark Artist", [artistProfile]);
   const displayedProfilePicture = useMemo(() => artistProfile?.profilePictureDataUrl, [artistProfile]);
   const followerCount = useMemo(() => artistProfile?.followers?.length || 0, [artistProfile]);
   const isArtistProfileSetup = useMemo(() => !!artistProfile?.name, [artistProfile]);
@@ -151,9 +189,9 @@ export default function TuneSparkPage() {
 
   const streamingPlatforms: StreamingPlatform[] = useMemo(() => {
     const defaultPlatforms: StreamingPlatform[] = [
-      { name: "Spotify", url: "https://open.spotify.com", icon: <SpotifyIcon className="w-7 h-7" />, points: 10 },
-      { name: "Apple Music", url: "https://music.apple.com", icon: <Apple className="w-7 h-7" />, points: 10 },
-      { name: "YouTube Music", url: "https://music.youtube.com", icon: <Youtube className="w-7 h-7" />, points: 8 },
+      { name: "Spotify", url: "https://open.spotify.com", icon: <SpotifyIcon className="w-7 h-7" />, points: POINTS_FOR_LINK_CLICK },
+      { name: "Apple Music", url: "https://music.apple.com", icon: <Apple className="w-7 h-7" />, points: POINTS_FOR_LINK_CLICK },
+      { name: "YouTube Music", url: "https://music.youtube.com", icon: <Youtube className="w-7 h-7" />, points: POINTS_FOR_LINK_CLICK },
     ];
 
     if (artistProfile && artistProfile.links.length > 0) {
@@ -161,21 +199,20 @@ export default function TuneSparkPage() {
         name: link.name,
         url: link.url,
         icon: getPlatformIcon(link.name),
-        points: 5, 
+        points: POINTS_FOR_LINK_CLICK, 
       }));
     }
     return defaultPlatforms;
   }, [artistProfile]);
 
 
-  if (!isMounted || (!fanName && currentFanId)) { // Show loading if not mounted or if redirecting
+  if (!isMounted || !fanUser) { 
     return (
       <div className="flex flex-col items-center justify-center min-h-screen p-4 bg-background text-foreground">
         <div className="w-full max-w-2xl mx-auto space-y-8">
-          <div className="animate-pulse bg-card p-6 rounded-lg h-40 w-full"></div> 
-          <div className="animate-pulse bg-card p-6 rounded-lg h-48 w-full"></div>
-          <div className="animate-pulse bg-card p-6 rounded-lg h-64 w-full"></div>
-          <div className="animate-pulse bg-card p-6 rounded-lg h-80 w-full mt-8"></div>
+          <TuneSparkLogo />
+          <p className="text-center text-xl mt-4">Loading your TuneSpark experience...</p>
+          <div className="animate-pulse bg-card p-6 rounded-lg h-40 w-full mt-8"></div> 
         </div>
       </div>
     );
@@ -189,8 +226,8 @@ export default function TuneSparkPage() {
             <TuneSparkLogo />
           </div>
           <div className="absolute top-4 right-0">
-            <Link href="/login?tab=artist" passHref>
-              <Button variant="ghost" size="icon" aria-label="Artist Admin Settings">
+            <Link href="/login" passHref>
+              <Button variant="ghost" size="icon" aria-label="Account Settings">
                 <Settings className="w-6 h-6 text-muted-foreground hover:text-primary" />
               </Button>
             </Link>
@@ -199,7 +236,8 @@ export default function TuneSparkPage() {
 
         <ArtistInfo 
           artistName={displayedArtistName} 
-          fanPoints={fanPoints}
+          fanPoints={fanUser.points}
+          fanUsername={fanUser.username}
           profilePictureUrl={displayedProfilePicture}
           followerCount={followerCount}
           isFollowing={isFollowing}
@@ -248,7 +286,7 @@ export default function TuneSparkPage() {
           </Card>
         ))}
 
-        <Leaderboard fans={leaderboard} currentFanId={currentFanId} />
+        <Leaderboard fans={leaderboard} currentFanId={fanUser.id} />
         
         <footer className="text-center py-8 text-muted-foreground">
           <p>&copy; {new Date().getFullYear()} {displayedArtistName} on TuneSpark. All rights reserved.</p>
@@ -257,4 +295,3 @@ export default function TuneSparkPage() {
     </main>
   );
 }
-

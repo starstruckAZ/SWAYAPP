@@ -2,7 +2,7 @@
 "use client";
 
 import type { ChangeEvent } from 'react';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { useForm, useFieldArray, type SubmitHandler } from "react-hook-form";
@@ -14,14 +14,14 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import useLocalStorage from '@/hooks/use-local-storage';
-import type { ArtistProfile } from '@/lib/types';
+import type { ArtistProfile, AppUser, Artist as ArtistType, Post } from '@/lib/types';
 import { PostCreator } from '@/components/artist-admin/PostCreator';
-import { Trash2, PlusCircle, User, Link as LinkIcon, Save, Home, MessageSquarePlus } from 'lucide-react';
+import { Trash2, PlusCircle, User, Link as LinkIcon, Save, Home, MessageSquarePlus, LogOut } from 'lucide-react';
 import { TuneSparkLogo } from '@/components/icons/TuneSparkLogo';
 
-
-const ARTIST_PROFILE_KEY = "tunespark-artistProfile";
-const ARTIST_POSTS_KEY = "tunespark-artistPosts";
+const CURRENT_USER_KEY = "tunespark-currentUser";
+const ARTIST_PROFILE_BASE_KEY = "tunespark-artistProfile";
+const ARTIST_POSTS_BASE_KEY = "tunespark-artistPosts";
 
 const linkSchema = z.object({
   id: z.string(),
@@ -29,8 +29,9 @@ const linkSchema = z.object({
   url: z.string().url("Please enter a valid URL."),
 });
 
+// Form data for the artist profile
 const artistProfileFormSchema = z.object({
-  name: z.string().min(1, "Artist name is required."),
+  name: z.string().min(1, "Artist display name is required."), // This is the public display name
   profilePictureDataUrl: z.string().optional(),
   links: z.array(linkSchema),
 });
@@ -40,7 +41,20 @@ type ArtistProfileFormData = z.infer<typeof artistProfileFormSchema>;
 export default function ArtistAdminPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const [storedProfile, setStoredProfile] = useLocalStorage<ArtistProfile | null>(ARTIST_PROFILE_KEY, null);
+  
+  const [currentUser, setCurrentUser] = useLocalStorage<AppUser | null>(CURRENT_USER_KEY, null);
+  
+  const artistUser = useMemo(() => {
+    if (currentUser && currentUser.role === 'artist') {
+      return currentUser as ArtistType;
+    }
+    return null;
+  }, [currentUser]);
+
+  const artistProfileKey = useMemo(() => artistUser ? `${ARTIST_PROFILE_BASE_KEY}-${artistUser.id}` : null, [artistUser]);
+  const artistPostsKey = useMemo(() => artistUser ? `${ARTIST_POSTS_BASE_KEY}-${artistUser.id}` : null, [artistUser]);
+
+  const [storedProfile, setStoredProfile] = useLocalStorage<ArtistProfile | null>(artistProfileKey || "tunespark-dummyProfileKey", null);
   
   const [profilePicturePreview, setProfilePicturePreview] = useState<string | null>(null);
   const [isMounted, setIsMounted] = useState(false);
@@ -48,7 +62,7 @@ export default function ArtistAdminPage() {
   const { control, register, handleSubmit, reset, setValue, watch, formState: { errors, isDirty } } = useForm<ArtistProfileFormData>({
     resolver: zodResolver(artistProfileFormSchema),
     defaultValues: {
-      name: "",
+      name: "", // Will be populated from storedProfile or artistUser.username
       profilePictureDataUrl: undefined,
       links: [],
     }
@@ -61,32 +75,34 @@ export default function ArtistAdminPage() {
 
   useEffect(() => {
     setIsMounted(true);
-    // Consider adding a check here to redirect to /login?tab=artist if not "authenticated"
-    // For now, direct access is allowed post-login screen password.
-  }, []);
+    if (!currentUser || currentUser.role !== 'artist') {
+      router.push('/login');
+    }
+  }, [currentUser, router]);
 
   useEffect(() => {
-    if (isMounted) {
+    if (isMounted && artistUser && artistProfileKey) {
+      // If there's a stored profile for this artist, use it
       if (storedProfile) {
         const profileToReset: ArtistProfileFormData = {
-          name: storedProfile.name,
+          name: storedProfile.name, // Use stored display name
           profilePictureDataUrl: storedProfile.profilePictureDataUrl || undefined,
           links: storedProfile.links,
         };
         reset(profileToReset);
       } else {
+        // If no stored profile, use the artist's username as the default display name
         reset({
-          name: "",
+          name: artistUser.username, // Default to username
           profilePictureDataUrl: undefined,
           links: [],
         });
       }
     }
-  }, [isMounted, storedProfile, reset]);
+  }, [isMounted, artistUser, storedProfile, reset, artistProfileKey]);
   
   const currentProfilePictureDataUrl = watch("profilePictureDataUrl");
-  const currentArtistName = watch("name");
-
+  
   useEffect(() => {
     if (isMounted) { 
       if (currentProfilePictureDataUrl) {
@@ -102,20 +118,12 @@ export default function ArtistAdminPage() {
     const file = e.target.files?.[0];
     if (file) {
       if (file.size > 2 * 1024 * 1024) { // 2MB limit
-        toast({
-          title: "File too large",
-          description: "Profile picture must be less than 2MB.",
-          variant: "destructive",
-        });
+        toast({ title: "File too large", description: "Profile picture must be less than 2MB.", variant: "destructive" });
         e.target.value = ""; 
         return;
       }
       if (!file.type.startsWith("image/")) {
-        toast({
-          title: "Invalid file type",
-          description: "Please select an image file.",
-          variant: "destructive",
-        });
+        toast({ title: "Invalid file type", description: "Please select an image file.", variant: "destructive" });
         e.target.value = ""; 
         return;
       }
@@ -131,19 +139,28 @@ export default function ArtistAdminPage() {
   };
 
   const onSubmitArtistProfile: SubmitHandler<ArtistProfileFormData> = (data) => {
+    if (!artistUser || !artistProfileKey) {
+      toast({ title: "Error", description: "No artist logged in. Cannot save profile.", variant: "destructive" });
+      return;
+    }
     const updatedProfile: ArtistProfile = {
-      ...data,
-      followers: storedProfile?.followers || [], 
+      artistId: artistUser.id,
+      name: data.name, // This is the public display name
+      profilePictureDataUrl: data.profilePictureDataUrl,
+      links: data.links,
+      followers: storedProfile?.followers || [], // Preserve existing followers
     };
-    setStoredProfile(updatedProfile);
-    toast({
-      title: "Profile Saved",
-      description: "Your artist profile has been updated.",
-    });
-    reset(data); 
+    setStoredProfile(updatedProfile); // This saves to localStorage via useLocalStorage hook
+    toast({ title: "Profile Saved", description: "Your artist profile has been updated." });
+    reset(data); // Resets form's dirty state
+  };
+  
+  const handleLogout = () => {
+    setCurrentUser(null);
+    router.push('/login');
   };
 
-  if (!isMounted) {
+  if (!isMounted || !artistUser || !artistProfileKey || !artistPostsKey ) {
     return (
       <main className="flex flex-col items-center min-h-screen p-4 md:p-8 bg-background text-foreground font-sans">
         <div className="w-full max-w-2xl mx-auto space-y-8">
@@ -157,7 +174,7 @@ export default function ArtistAdminPage() {
           </header>
           <Card>
             <CardHeader><CardTitle>Loading Admin Panel...</CardTitle></CardHeader>
-            <CardContent><p>Please wait...</p></CardContent>
+            <CardContent><p>Please wait or login.</p></CardContent>
           </Card>
         </div>
       </main>
@@ -174,25 +191,32 @@ export default function ArtistAdminPage() {
           <h1 className="text-3xl font-bold tracking-tight text-primary">
             Artist Admin Panel
           </h1>
-           <Button variant="outline" onClick={() => router.push('/')} className="mt-4">
-            <Home className="mr-2" />
-            Back to TuneSpark
-          </Button>
+          <p className="text-muted-foreground">Logged in as: {artistUser.username} ({artistUser.email})</p>
+          <div className="mt-4 space-x-2">
+            <Button variant="outline" onClick={() => router.push('/')}>
+              <Home className="mr-2" />
+              View Fan Page
+            </Button>
+             <Button variant="ghost" onClick={handleLogout}>
+              <LogOut className="mr-2" />
+              Logout
+            </Button>
+          </div>
         </header>
 
         <form onSubmit={handleSubmit(onSubmitArtistProfile)} className="space-y-6">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center"><User className="mr-2 text-primary" /> Artist Details</CardTitle>
-              <CardDescription>Manage your public artist name and profile picture for TuneSpark.</CardDescription>
+              <CardDescription>Manage your public artist display name and profile picture.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
-                <Label htmlFor="artistName" className="text-lg">Artist Name</Label>
+                <Label htmlFor="artistName" className="text-lg">Public Artist Name</Label>
                 <Input
                   id="artistName"
                   {...register("name")}
-                  placeholder="Your Artist Name"
+                  placeholder="Your Public Artist Name"
                   className="mt-1"
                 />
                 {errors.name && <p className="text-destructive text-sm mt-1">{errors.name.message}</p>}
@@ -277,9 +301,10 @@ export default function ArtistAdminPage() {
             </CardHeader>
             <CardContent>
                 <PostCreator 
-                    currentArtistName={currentArtistName || "Artist"} 
+                    currentArtistId={artistUser.id}
+                    currentArtistName={watch("name") || artistUser.username} // Use form's current display name or username
                     currentArtistProfilePictureUrl={currentProfilePictureDataUrl}
-                    postsStorageKey={ARTIST_POSTS_KEY}
+                    postsStorageKey={artistPostsKey}
                 />
             </CardContent>
         </Card>
@@ -291,4 +316,3 @@ export default function ArtistAdminPage() {
     </main>
   );
 }
-

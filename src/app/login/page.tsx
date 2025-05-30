@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,66 +11,75 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import useLocalStorage from '@/hooks/use-local-storage';
 import { TuneSparkLogo } from '@/components/icons/TuneSparkLogo';
-import { User, UserCog, LogIn } from 'lucide-react';
+import { User, UserCog, LogIn, UserPlusIcon, Mail, AtSign } from 'lucide-react';
+import type { AppUser, Fan, Artist } from '@/lib/types';
 
-const FAN_NAME_KEY = "tunespark-fanName";
-const ARTIST_PASSWORD = "tunesparkadmin"; // Simple hardcoded password for now
+const USERS_KEY = "tunespark-users";
+const CURRENT_USER_KEY = "tunespark-currentUser";
 
-export default function LoginPage() {
+export default function AccountPage() {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const { toast } = useToast();
-  const [storedFanName, setStoredFanName] = useLocalStorage<string | null>(FAN_NAME_KEY, null);
+  
+  const [users, setUsers] = useLocalStorage<AppUser[]>(USERS_KEY, []);
+  const [currentUser, setCurrentUser] = useLocalStorage<AppUser | null>(CURRENT_USER_KEY, null);
 
-  const [fanNameInput, setFanNameInput] = useState("");
-  const [artistPasswordInput, setArtistPasswordInput] = useState("");
-  const [activeTab, setActiveTab] = useState(searchParams.get('tab') || "fan");
+  const [loginUsername, setLoginUsername] = useState("");
+  const [loginEmail, setLoginEmail] = useState("");
+  const [signupUsername, setSignupUsername] = useState("");
+  const [signupEmail, setSignupEmail] = useState("");
+  
+  const [activeTab, setActiveTab] = useState("login");
   const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
     setIsMounted(true);
   }, []);
-  
-  useEffect(() => {
-    // If already logged in as a fan, redirect to home
-    if (isMounted && storedFanName && activeTab === "fan") {
-      // router.push('/'); // Commented out to allow access to login page even if fanName is set
-    }
-  }, [isMounted, storedFanName, router, activeTab]);
 
-  const handleFanLogin = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (fanNameInput.trim()) {
-      setStoredFanName(fanNameInput.trim());
-      toast({
-        title: "Welcome to TuneSpark!",
-        description: `Your name ${fanNameInput.trim()} has been saved.`,
-      });
-      router.push('/');
+  useEffect(() => {
+    if (isMounted && currentUser) {
+      if (currentUser.role === 'fan') router.push('/');
+      if (currentUser.role === 'artist') router.push('/artist-admin');
+    }
+  }, [isMounted, currentUser, router]);
+
+  const handleLogin = (role: 'fan' | 'artist') => {
+    if (!loginUsername.trim() || !loginEmail.trim()) {
+      toast({ title: "Missing Fields", description: "Please enter username and email.", variant: "destructive" });
+      return;
+    }
+    const foundUser = users.find(user => user.username === loginUsername.trim() && user.email === loginEmail.trim() && user.role === role);
+    if (foundUser) {
+      setCurrentUser(foundUser);
+      toast({ title: "Login Successful", description: `Welcome back, ${foundUser.username}!` });
+      router.push(role === 'fan' ? '/' : '/artist-admin');
     } else {
-      toast({
-        title: "Name Required",
-        description: "Please enter your name.",
-        variant: "destructive",
-      });
+      toast({ title: "Login Failed", description: "Invalid credentials or role.", variant: "destructive" });
     }
   };
 
-  const handleArtistLogin = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (artistPasswordInput === ARTIST_PASSWORD) {
-      toast({
-        title: "Artist Access Granted",
-        description: "Redirecting to your admin panel...",
-      });
-      router.push('/artist-admin');
-    } else {
-      toast({
-        title: "Access Denied",
-        description: "Incorrect password for artist panel.",
-        variant: "destructive",
-      });
+  const handleSignup = (role: 'fan' | 'artist') => {
+    if (!signupUsername.trim() || !signupEmail.trim()) {
+      toast({ title: "Missing Fields", description: "Please enter username and email.", variant: "destructive" });
+      return;
     }
+    if (users.some(user => user.username === signupUsername.trim())) {
+      toast({ title: "Signup Failed", description: "Username already taken.", variant: "destructive" });
+      return;
+    }
+     if (users.some(user => user.email === signupEmail.trim() && user.role === role)) {
+      toast({ title: "Signup Failed", description: "Email already registered for this role.", variant: "destructive" });
+      return;
+    }
+
+    const newUser: AppUser = role === 'fan' 
+      ? { id: `user_${Date.now()}`, username: signupUsername.trim(), email: signupEmail.trim(), role: 'fan', points: 0 }
+      : { id: `user_${Date.now()}`, username: signupUsername.trim(), email: signupEmail.trim(), role: 'artist' };
+    
+    setUsers([...users, newUser]);
+    setCurrentUser(newUser);
+    toast({ title: "Signup Successful", description: `Welcome, ${newUser.username}!` });
+    router.push(role === 'fan' ? '/' : '/artist-admin');
   };
   
   if (!isMounted) {
@@ -84,9 +93,8 @@ export default function LoginPage() {
             <CardContent><p>Please wait.</p></CardContent>
         </Card>
       </main>
-    )
+    );
   }
-
 
   return (
     <main className="flex flex-col items-center justify-center min-h-screen p-4 md:p-8 bg-background text-foreground font-sans">
@@ -95,62 +103,85 @@ export default function LoginPage() {
       </div>
       <Card className="w-full max-w-md shadow-2xl">
         <CardHeader className="text-center">
-          <CardTitle className="text-3xl font-bold">Join TuneSpark</CardTitle>
-          <CardDescription>Connect with artists or manage your profile.</CardDescription>
+          <CardTitle className="text-3xl font-bold">TuneSpark Account</CardTitle>
+          <CardDescription>Login or create an account to continue.</CardDescription>
         </CardHeader>
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="fan" className="py-3 text-base">
-              <User className="mr-2" /> Fan
+            <TabsTrigger value="login" className="py-3 text-base">
+              <LogIn className="mr-2" /> Login
             </TabsTrigger>
-            <TabsTrigger value="artist" className="py-3 text-base">
-              <UserCog className="mr-2" /> Artist
+            <TabsTrigger value="signup" className="py-3 text-base">
+              <UserPlusIcon className="mr-2" /> Sign Up
             </TabsTrigger>
           </TabsList>
-          <TabsContent value="fan">
-            <form onSubmit={handleFanLogin}>
-              <CardContent className="space-y-6 pt-6">
-                <div className="space-y-2">
-                  <Label htmlFor="fanName" className="text-lg">Your Fan Name</Label>
-                  <Input 
-                    id="fanName" 
-                    placeholder="Enter your name" 
-                    value={fanNameInput}
-                    onChange={(e) => setFanNameInput(e.target.value)}
-                    required 
-                    className="py-6 text-base"
-                  />
-                </div>
-              </CardContent>
-              <CardFooter>
-                <Button type="submit" className="w-full text-lg py-6">
-                  <LogIn className="mr-2"/> Enter TuneSpark
-                </Button>
-              </CardFooter>
-            </form>
+          
+          <TabsContent value="login">
+            <CardContent className="space-y-6 pt-6">
+              <div className="space-y-2">
+                <Label htmlFor="loginUsername" className="text-lg flex items-center"><User className="mr-2 opacity-70" />Username</Label>
+                <Input 
+                  id="loginUsername" 
+                  placeholder="Enter your username" 
+                  value={loginUsername}
+                  onChange={(e) => setLoginUsername(e.target.value)}
+                  className="py-6 text-base"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="loginEmail" className="text-lg flex items-center"><Mail className="mr-2 opacity-70" />Email</Label>
+                <Input 
+                  id="loginEmail" 
+                  type="email"
+                  placeholder="Enter your email" 
+                  value={loginEmail}
+                  onChange={(e) => setLoginEmail(e.target.value)}
+                  className="py-6 text-base"
+                />
+              </div>
+            </CardContent>
+            <CardFooter className="flex flex-col space-y-3">
+              <Button onClick={() => handleLogin('fan')} className="w-full text-lg py-6">
+                <LogIn className="mr-2"/> Login as Fan
+              </Button>
+              <Button onClick={() => handleLogin('artist')} variant="outline" className="w-full text-lg py-6">
+                <UserCog className="mr-2"/> Login as Artist
+              </Button>
+            </CardFooter>
           </TabsContent>
-          <TabsContent value="artist">
-            <form onSubmit={handleArtistLogin}>
-              <CardContent className="space-y-6 pt-6">
-                <div className="space-y-2">
-                  <Label htmlFor="artistPassword" className="text-lg">Artist Password</Label>
-                  <Input 
-                    id="artistPassword" 
-                    type="password" 
-                    placeholder="Enter admin password" 
-                    value={artistPasswordInput}
-                    onChange={(e) => setArtistPasswordInput(e.target.value)}
-                    required
-                    className="py-6 text-base"
-                  />
-                </div>
-              </CardContent>
-              <CardFooter>
-                <Button type="submit" className="w-full text-lg py-6">
-                   <LogIn className="mr-2"/> Access Admin Panel
-                </Button>
-              </CardFooter>
-            </form>
+
+          <TabsContent value="signup">
+            <CardContent className="space-y-6 pt-6">
+              <div className="space-y-2">
+                <Label htmlFor="signupUsername" className="text-lg flex items-center"><User className="mr-2 opacity-70" />Choose Username</Label>
+                <Input 
+                  id="signupUsername" 
+                  placeholder="Create a username" 
+                  value={signupUsername}
+                  onChange={(e) => setSignupUsername(e.target.value)}
+                  className="py-6 text-base"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="signupEmail" className="text-lg flex items-center"><Mail className="mr-2 opacity-70" />Your Email</Label>
+                <Input 
+                  id="signupEmail" 
+                  type="email"
+                  placeholder="Enter your email" 
+                  value={signupEmail}
+                  onChange={(e) => setSignupEmail(e.target.value)}
+                  className="py-6 text-base"
+                />
+              </div>
+            </CardContent>
+            <CardFooter className="flex flex-col space-y-3">
+              <Button onClick={() => handleSignup('fan')} className="w-full text-lg py-6">
+                <UserPlusIcon className="mr-2"/> Sign Up as Fan
+              </Button>
+              <Button onClick={() => handleSignup('artist')} variant="outline" className="w-full text-lg py-6">
+                <UserCog className="mr-2"/> Sign Up as Artist
+              </Button>
+            </CardFooter>
           </TabsContent>
         </Tabs>
       </Card>

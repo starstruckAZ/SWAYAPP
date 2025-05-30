@@ -26,12 +26,13 @@ const postSchema = z.object({
 type PostFormData = z.infer<typeof postSchema>;
 
 interface PostCreatorProps {
+  currentArtistId: string;
   currentArtistName: string;
   currentArtistProfilePictureUrl?: string | null;
   postsStorageKey: string;
 }
 
-export function PostCreator({ currentArtistName, currentArtistProfilePictureUrl, postsStorageKey }: PostCreatorProps) {
+export function PostCreator({ currentArtistId, currentArtistName, currentArtistProfilePictureUrl, postsStorageKey }: PostCreatorProps) {
   const { toast } = useToast();
   const [storedPosts, setStoredPosts] = useLocalStorage<Post[]>(postsStorageKey, []);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
@@ -90,6 +91,7 @@ export function PostCreator({ currentArtistName, currentArtistProfilePictureUrl,
 
     const newPost: Post = {
       id: `post_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
+      artistId: currentArtistId,
       artistName: currentArtistName,
       artistProfilePictureUrl: currentArtistProfilePictureUrl || undefined,
       message: data.message,
@@ -106,7 +108,6 @@ export function PostCreator({ currentArtistName, currentArtistProfilePictureUrl,
     });
     reset();
     setPhotoPreview(null);
-    // Manually clear file input after successful submission
     const photoInput = document.getElementById('postPhoto') as HTMLInputElement | null;
     if (photoInput) {
         photoInput.value = "";
@@ -135,7 +136,7 @@ export function PostCreator({ currentArtistName, currentArtistProfilePictureUrl,
           type="file"
           accept="image/*"
           {...register("photo")}
-          onChange={handlePhotoChange} // Use custom handler to ensure setValue is called
+          onChange={handlePhotoChange}
           className="mt-1 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/90"
         />
         {errors.photo && <p className="text-destructive text-sm mt-1">{errors.photo.message}</p>}

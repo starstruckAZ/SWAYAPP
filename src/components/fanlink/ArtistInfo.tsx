@@ -6,17 +6,19 @@ import { User, Star, Image as ImageIcon, UserPlus, UserCheck, Users } from "luci
 import { Button } from "@/components/ui/button";
 
 interface ArtistInfoProps {
-  artistName: string;
+  artistName: string; // Public display name of the artist
+  fanUsername: string; // Username of the currently logged-in fan
   fanPoints: number;
   profilePictureUrl?: string;
   followerCount: number;
   isFollowing: boolean;
   onFollowToggle: () => void;
-  isArtistProfileSetup: boolean; // To determine if follow button should be active
+  isArtistProfileSetup: boolean; 
 }
 
 export function ArtistInfo({ 
   artistName, 
+  fanUsername,
   fanPoints, 
   profilePictureUrl,
   followerCount,
@@ -47,7 +49,7 @@ export function ArtistInfo({
       <div className="flex items-center space-x-6 text-foreground/90">
         <div className="flex items-center text-lg">
           <User className="w-6 h-6 mr-2 text-accent" />
-          <span>Welcome, Fan!</span>
+          <span>Welcome, {fanUsername}!</span>
         </div>
         <div className="flex items-center text-lg">
           <Users className="w-6 h-6 mr-2 text-accent" />
