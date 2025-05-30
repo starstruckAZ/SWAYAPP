@@ -5,18 +5,18 @@ import type { ChangeEvent } from 'react';
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
-import { useForm, useFieldArray, type SubmitHandler, Controller } from "react-hook-form";
+import { useForm, useFieldArray, type SubmitHandler } from "react-hook-form"; // Removed Controller as it's not used
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
+// import { Separator } from "@/components/ui/separator"; // Separator not used
 import { useToast } from "@/hooks/use-toast";
 import useLocalStorage from '@/hooks/use-local-storage';
-import type { ArtistProfile, ArtistLink } from '@/lib/types';
-import { Trash2, PlusCircle, User, Upload, Link as LinkIcon, Save, Home } from 'lucide-react';
+import type { ArtistProfile } from '@/lib/types'; // ArtistLink not directly used here, but part of ArtistProfile
+import { Trash2, PlusCircle, User, Link as LinkIcon, Save, Home } from 'lucide-react'; // Removed Upload icon as it's not explicitly used by a component
 
 const ARTIST_PROFILE_KEY = "fanlinkhub-artistProfile";
 
@@ -28,7 +28,7 @@ const linkSchema = z.object({
 
 const artistProfileSchema = z.object({
   name: z.string().min(1, "Artist name is required."),
-  profilePictureDataUrl: z.string().optional(),
+  profilePictureDataUrl: z.string().optional(), // This means string | undefined
   links: z.array(linkSchema),
 });
 
@@ -46,7 +46,7 @@ export default function ArtistAdminPage() {
     resolver: zodResolver(artistProfileSchema),
     defaultValues: {
       name: "",
-      profilePictureDataUrl: "",
+      profilePictureDataUrl: undefined, // Changed from "" to undefined
       links: [],
     }
   });
@@ -63,29 +63,33 @@ export default function ArtistAdminPage() {
   useEffect(() => {
     if (isMounted) {
       if (storedProfile) {
-        reset(storedProfile);
-        setProfilePicturePreview(storedProfile.profilePictureDataUrl || null);
+        // Ensure profilePictureDataUrl is undefined if not present or null in storedProfile
+        const profileToReset = {
+          ...storedProfile,
+          profilePictureDataUrl: storedProfile.profilePictureDataUrl || undefined,
+        };
+        reset(profileToReset);
       } else {
         reset({
           name: "",
-          profilePictureDataUrl: "",
+          profilePictureDataUrl: undefined, // Changed from "" to undefined
           links: [],
         });
-        setProfilePicturePreview(null);
       }
     }
-  }, [isMounted, storedProfile, reset, setProfilePicturePreview]);
+  }, [isMounted, storedProfile, reset]);
   
   const currentProfilePictureDataUrl = watch("profilePictureDataUrl");
+
   useEffect(() => {
-    if (isMounted) { // Only run after mount
+    if (isMounted) { 
       if (currentProfilePictureDataUrl) {
         setProfilePicturePreview(currentProfilePictureDataUrl);
       } else {
         setProfilePicturePreview(null);
       }
     }
-  }, [isMounted, currentProfilePictureDataUrl, setProfilePicturePreview]);
+  }, [isMounted, currentProfilePictureDataUrl]);
 
 
   const handleProfilePictureChange = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -111,9 +115,11 @@ export default function ArtistAdminPage() {
       reader.onloadend = () => {
         const dataUrl = reader.result as string;
         setValue("profilePictureDataUrl", dataUrl, { shouldDirty: true });
-        // Preview will be updated by the useEffect watching currentProfilePictureDataUrl
       };
       reader.readAsDataURL(file);
+    } else {
+      // If no file is selected (e.g., user cancels file dialog), clear the picture
+      setValue("profilePictureDataUrl", undefined, { shouldDirty: true });
     }
   };
 
@@ -127,7 +133,6 @@ export default function ArtistAdminPage() {
   };
 
   if (!isMounted) {
-    // You can render a loading skeleton here if needed
     return (
       <main className="flex flex-col items-center min-h-screen p-4 md:p-8 bg-background text-foreground font-sans">
         <div className="w-full max-w-2xl mx-auto space-y-8">
@@ -182,6 +187,9 @@ export default function ArtistAdminPage() {
                   id="profilePicture"
                   type="file"
                   accept="image/*"
+                  // Use a new key to force re-render if the value is programmatically cleared
+                  // This helps if the user tries to upload the same file after clearing it
+                  key={currentProfilePictureDataUrl || 'empty-file-input'} 
                   onChange={handleProfilePictureChange}
                   className="mt-1 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/90"
                 />
