@@ -41,12 +41,13 @@ export interface ThirdPartyPaymentLink {
 export interface ArtistProfile {
   artistId: string; // Links to UserAccount id
   name: string; // This is the display name, could be different from username
+  bio?: string; // Artist's biography
   profilePictureDataUrl?: string;
   links: ArtistLink[];
   followers: string[]; // Array of fan UserAccount ids
   subscriptionTier?: {
     price: number;
-    description: string;
+    description: string; // Description of what the subscription tier offers
   };
   subscribers?: string[]; // Array of fan UserAccount ids
   thirdPartyPaymentLinks?: ThirdPartyPaymentLink[];

@@ -38,11 +38,12 @@ const thirdPartyPaymentLinkSchema = z.object({
 
 const subscriptionTierSchema = z.object({
   price: z.coerce.number().min(0, "Price cannot be negative.").optional(),
-  description: z.string().max(200, "Description is too long.").optional(),
+  description: z.string().max(200, "Subscription benefits description is too long.").optional(), // Description of subscription benefits
 }).optional();
 
 const artistProfileFormSchema = z.object({
   name: z.string().min(1, "Artist display name is required."),
+  bio: z.string().max(500, "Bio is too long. Max 500 characters.").optional(),
   profilePictureDataUrl: z.string().optional(),
   links: z.array(linkSchema),
   subscriptionTier: subscriptionTierSchema,
@@ -76,6 +77,7 @@ export default function ArtistAdminPage() {
     resolver: zodResolver(artistProfileFormSchema),
     defaultValues: {
       name: "", 
+      bio: "",
       profilePictureDataUrl: undefined,
       links: [],
       subscriptionTier: { price: undefined, description: "" },
@@ -105,6 +107,7 @@ export default function ArtistAdminPage() {
       if (storedProfile) {
         const profileToReset: ArtistProfileFormData = {
           name: storedProfile.name,
+          bio: storedProfile.bio || "",
           profilePictureDataUrl: storedProfile.profilePictureDataUrl || undefined,
           links: storedProfile.links || [],
           subscriptionTier: storedProfile.subscriptionTier || { price: undefined, description: "" },
@@ -114,6 +117,7 @@ export default function ArtistAdminPage() {
       } else {
         reset({
           name: artistUser.username, 
+          bio: "",
           profilePictureDataUrl: undefined,
           links: [],
           subscriptionTier: { price: undefined, description: "" },
@@ -168,6 +172,7 @@ export default function ArtistAdminPage() {
     const updatedProfile: ArtistProfile = {
       artistId: artistUser.id,
       name: data.name, 
+      bio: data.bio,
       profilePictureDataUrl: data.profilePictureDataUrl,
       links: data.links,
       followers: storedProfile?.followers || [], 
@@ -234,7 +239,7 @@ export default function ArtistAdminPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center"><User className="mr-2 text-primary" /> Artist Details</CardTitle>
-              <CardDescription>Manage your public artist display name and profile picture.</CardDescription>
+              <CardDescription>Manage your public artist display name, bio, and profile picture.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
@@ -246,6 +251,18 @@ export default function ArtistAdminPage() {
                   className="mt-1"
                 />
                 {errors.name && <p className="text-destructive text-sm mt-1">{errors.name.message}</p>}
+              </div>
+
+              <div>
+                <Label htmlFor="artistBio" className="text-lg">Artist Bio</Label>
+                <Textarea
+                  id="artistBio"
+                  {...register("bio")}
+                  placeholder="Tell your fans about yourself (max 500 characters)"
+                  className="mt-1 min-h-[100px]"
+                  maxLength={500}
+                />
+                {errors.bio && <p className="text-destructive text-sm mt-1">{errors.bio.message}</p>}
               </div>
 
               <div>
@@ -318,7 +335,7 @@ export default function ArtistAdminPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center"><DollarSign className="mr-2 text-primary" /> Subscription Tier</CardTitle>
-              <CardDescription>Set up your fan subscription (optional). Leave price blank if not offering subscriptions.</CardDescription>
+              <CardDescription>Set up your fan subscription (optional). Describe the benefits fans receive.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
@@ -328,13 +345,13 @@ export default function ArtistAdminPage() {
                   type="number"
                   step="0.01"
                   {...register("subscriptionTier.price")}
-                  placeholder="e.g., 4.99"
+                  placeholder="e.g., 4.99 (Leave blank if no subscription)"
                   className="mt-1"
                 />
                 {errors.subscriptionTier?.price && <p className="text-destructive text-sm mt-1">{errors.subscriptionTier.price.message}</p>}
               </div>
               <div>
-                <Label htmlFor="subscriptionTier.description" className="text-lg">Subscription Description</Label>
+                <Label htmlFor="subscriptionTier.description" className="text-lg">Subscription Benefits Description</Label>
                 <Textarea
                   id="subscriptionTier.description"
                   {...register("subscriptionTier.description")}

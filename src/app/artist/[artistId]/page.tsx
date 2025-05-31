@@ -146,14 +146,18 @@ export default function ArtistProfilePage() {
       toast({ title: "Login Required", description: "Please login as a fan to subscribe.", variant: "destructive" });
       return;
     }
-    if (!artistProfile || !artistProfile.subscriptionTier) {
-      toast({ title: "Subscription Not Available", description: "This artist has not set up a subscription tier.", variant: "default" });
+    if (!artistProfile || !artistProfile.subscriptionTier || artistProfile.subscriptionTier.price === undefined) {
+      toast({ title: "Subscription Not Available", description: "This artist has not set up a subscription tier or price.", variant: "default" });
       return;
     }
     if (isSubscribed) {
       toast({ title: "Already Subscribed", description: "You are already subscribed to this artist.", variant: "default" });
       return;
     }
+
+    // For now, we just mock the subscription. A real app would take this to a payment page.
+    // The subscriptionTier.description would be useful on that dedicated payment page.
+    // toast({ title: "Redirecting to Subscription...", description: `About to subscribe to ${artistProfile.name} for $${artistProfile.subscriptionTier.price.toFixed(2)}. ${artistProfile.subscriptionTier.description || ""}` });
 
     const fanId = fanUser.id;
     const updatedArtistSubscribers = [...(artistProfile.subscribers || []), fanId];
@@ -471,8 +475,8 @@ export default function ArtistProfilePage() {
             </AvatarFallback>
           </Avatar>
           <h1 className="text-4xl font-bold text-primary">{artistProfile.name}</h1>
-          {artistProfile.subscriptionTier?.description && (
-             <p className="text-lg text-muted-foreground mt-2 mb-4 max-w-md">{artistProfile.subscriptionTier.description}</p>
+          {artistProfile.bio && (
+             <p className="text-lg text-muted-foreground mt-2 mb-4 max-w-md whitespace-pre-wrap">{artistProfile.bio}</p>
           )}
           <div className="flex items-center space-x-4 text-muted-foreground mb-4">
             <div className="flex items-center">
@@ -496,7 +500,7 @@ export default function ArtistProfilePage() {
               {isFollowing ? <CheckCircle className="mr-2"/> : <PlusSquare className="mr-2"/>}
               {isFollowing ? "Following" : "Follow"}
             </Button>
-            {artistProfile.subscriptionTier && (
+            {artistProfile.subscriptionTier && artistProfile.subscriptionTier.price !== undefined && (
               <Button
                 onClick={handleSubscribe}
                 className="flex-1 py-3 text-md"
@@ -509,6 +513,9 @@ export default function ArtistProfilePage() {
             )}
           </div>
           {!fanUser && <p className="text-xs text-muted-foreground mb-4">Login as a fan to follow or subscribe.</p>}
+          {artistProfile.subscriptionTier && artistProfile.subscriptionTier.price !== undefined && artistProfile.subscriptionTier.description && (
+             <p className="text-sm text-muted-foreground mt-1 mb-4 max-w-md italic">Subscription includes: {artistProfile.subscriptionTier.description}</p>
+          )}
         </section>
 
         <Separator className="my-6"/>
@@ -712,5 +719,3 @@ export default function ArtistProfilePage() {
     </main>
   );
 }
-
-    
