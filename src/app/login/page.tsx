@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,13 +13,15 @@ import useLocalStorage from '@/hooks/use-local-storage';
 import { SwayLogo } from '@/components/icons/SwayLogo';
 import { User, UserCog, LogIn, UserPlusIcon, Mail, Lock } from 'lucide-react';
 import type { AppUser, Fan, Artist } from '@/lib/types';
+import { Skeleton } from "@/components/ui/skeleton";
 
 const USERS_KEY = "sway-users";
 const CURRENT_USER_KEY = "sway-currentUser";
 
-export default function AccountPage() {
+// This component contains the original logic that uses useSearchParams
+function LoginPageInternal() {
   const router = useRouter();
-  const searchParams = useSearchParams();
+  const searchParams = useSearchParams(); // This is the hook causing the build error without Suspense
   const { toast } = useToast();
   
   const [users, setUsers] = useLocalStorage<AppUser[]>(USERS_KEY, []);
@@ -63,7 +65,7 @@ export default function AccountPage() {
     );
 
     if (foundUser) {
-      if (foundUser.password === loginPassword) {
+      if (foundUser.password === loginPassword) { 
         setCurrentUser(foundUser);
         toast({ title: "Login Successful", description: `Welcome back, ${foundUser.username}!` });
         router.push(role === 'fan' ? '/' : '/artist-admin');
@@ -110,7 +112,7 @@ export default function AccountPage() {
             <SwayLogo />
           </div>
         <Card className="w-full max-w-md">
-            <CardHeader><CardTitle>Loading...</CardTitle></CardHeader>
+            <CardHeader><CardTitle>Initializing...</CardTitle></CardHeader>
             <CardContent><p>Please wait.</p></CardContent>
         </Card>
       </main>
@@ -256,5 +258,57 @@ export default function AccountPage() {
           <p>&copy; {new Date().getFullYear()} Sway. Connect with artists.</p>
         </footer>
     </main>
+  );
+}
+
+// Fallback component for Suspense
+function LoginPageLoadingFallback() {
+  return (
+    <main className="flex flex-col items-center justify-center min-h-screen p-4 md:p-8 bg-background text-foreground font-sans">
+      <div className="flex justify-center mb-8">
+        <SwayLogo />
+      </div>
+      <Card className="w-full max-w-md shadow-2xl">
+        <CardHeader className="text-center">
+          <Skeleton className="h-8 w-3/4 mx-auto" /> {/* CardTitle */}
+          <Skeleton className="h-4 w-1/2 mx-auto mt-2" /> {/* CardDescription */}
+        </CardHeader>
+        <div className="grid grid-cols-2 p-1 bg-muted rounded-md mx-6 mb-6"> {/* TabsList Skeleton */}
+            <Skeleton className="h-10 rounded-sm" />
+            <Skeleton className="h-10 rounded-sm" />
+        </div>
+        <CardContent className="space-y-6 pt-6"> {/* Mimicking one tab's content */}
+          <div className="space-y-2">
+            <Skeleton className="h-6 w-1/4" /> {/* Label */}
+            <Skeleton className="h-12 w-full" /> {/* Input */}
+          </div>
+          <div className="space-y-2">
+            <Skeleton className="h-6 w-1/4" /> {/* Label */}
+            <Skeleton className="h-12 w-full" /> {/* Input */}
+          </div>
+           <div className="space-y-2">
+            <Skeleton className="h-6 w-1/4" /> {/* Label */}
+            <Skeleton className="h-12 w-full" /> {/* Input */}
+          </div>
+        </CardContent>
+        <CardFooter className="flex flex-col space-y-3">
+            <Skeleton className="h-4 w-3/4 mx-auto mb-2"/> {/* Note */}
+            <Skeleton className="h-12 w-full" /> {/* Button */}
+            <Skeleton className="h-12 w-full" /> {/* Button */}
+        </CardFooter>
+      </Card>
+      <footer className="text-center py-8 mt-8 text-muted-foreground">
+        <Skeleton className="h-4 w-1/3 mx-auto" />
+      </footer>
+    </main>
+  );
+}
+
+// The default export which wraps the actual content with Suspense
+export default function AccountPage() {
+  return (
+    <Suspense fallback={<LoginPageLoadingFallback />}>
+      <LoginPageInternal />
+    </Suspense>
   );
 }
