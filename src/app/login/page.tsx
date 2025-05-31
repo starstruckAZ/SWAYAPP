@@ -11,10 +11,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import useLocalStorage from '@/hooks/use-local-storage';
 import { SwayLogo } from '@/components/icons/SwayLogo';
-import { User, UserCog, LogIn, UserPlusIcon, Mail, Lock, VenetianMask } from 'lucide-react';
+import { User, UserCog, LogIn, UserPlusIcon, Mail, Lock, VenetianMask, ArrowLeft } from 'lucide-react';
 import type { AppUser, Fan, Artist, ArtistProfile } from '@/lib/types';
 import { Skeleton } from "@/components/ui/skeleton";
-import { ThemeToggle } from "@/components/ThemeToggle"; // Added ThemeToggle import
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 const USERS_KEY = "sway-users";
 const CURRENT_USER_KEY = "sway-currentUser";
@@ -46,6 +46,14 @@ function LoginPageInternal() {
   
   const [activeTab, setActiveTab] = useState(searchParams.get('tab') || "login");
   const [isMounted, setIsMounted] = useState(false);
+
+  // Forgot Password State
+  const [showForgotPassword, setShowForgotPassword] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
+  const [forgotPasswordStep, setForgotPasswordStep] = useState<'enterEmail' | 'resetPassword'>('enterEmail');
+
 
   useEffect(() => {
     setIsMounted(true);
@@ -161,6 +169,52 @@ function LoginPageInternal() {
     
     router.push(role === 'fan' ? '/' : '/artist-admin');
   };
+
+  const handleSendResetInstructions = () => {
+    if (!forgotEmail.trim()) {
+      toast({ title: "Email Required", description: "Please enter your email address.", variant: "destructive" });
+      return;
+    }
+    // Simulate sending email
+    toast({ title: "Instructions Sent (Mock)", description: `If an account exists for ${forgotEmail}, mock reset instructions have been sent.` });
+    setForgotPasswordStep('resetPassword');
+  };
+
+  const handleResetPasswordSubmit = () => {
+    if (!newPassword || !confirmNewPassword) {
+      toast({ title: "Missing Fields", description: "Please enter and confirm your new password.", variant: "destructive" });
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      toast({ title: "Passwords Do Not Match", description: "Your new passwords do not match.", variant: "destructive" });
+      return;
+    }
+
+    const userIndex = users.findIndex(user => user.email === forgotEmail);
+    if (userIndex === -1) {
+      toast({ title: "User Not Found", description: "No account found with that email address.", variant: "destructive" });
+      return;
+    }
+
+    const updatedUsers = [...users];
+    updatedUsers[userIndex] = { ...updatedUsers[userIndex], password: newPassword };
+    setUsers(updatedUsers);
+
+    toast({ title: "Password Reset Successful", description: "Your password has been updated. You can now log in." });
+    setShowForgotPassword(false);
+    setForgotPasswordStep('enterEmail');
+    setForgotEmail("");
+    setNewPassword("");
+    setConfirmNewPassword("");
+  };
+
+  const handleBackToLogin = () => {
+    setShowForgotPassword(false);
+    setForgotPasswordStep('enterEmail');
+    setForgotEmail("");
+    setNewPassword("");
+    setConfirmNewPassword("");
+  };
   
   if (!isMounted) {
     return (
@@ -184,124 +238,200 @@ function LoginPageInternal() {
       <div className="flex justify-center mb-8">
         <SwayLogo />
       </div>
-      <Card className="w-full max-w-md shadow-2xl">
-        <CardHeader className="text-center">
-          <CardTitle className="text-3xl font-bold">Sway Account</CardTitle>
-          <CardDescription>Login or create an account to continue.</CardDescription>
-        </CardHeader>
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="login" className="py-3 text-base">
-              <LogIn className="mr-2" /> Login
-            </TabsTrigger>
-            <TabsTrigger value="signup" className="py-3 text-base">
-              <UserPlusIcon className="mr-2" /> Sign Up
-            </TabsTrigger>
-          </TabsList>
-          
-          <TabsContent value="login">
-            <CardContent className="space-y-6 pt-6">
-              <div className="space-y-2">
-                <Label htmlFor="loginIdentifier" className="text-lg flex items-center"><VenetianMask className="mr-2 opacity-70" />Username or Email</Label>
-                <Input 
-                  id="loginIdentifier" 
-                  placeholder="Enter username or email" 
-                  value={loginIdentifier}
-                  onChange={(e) => setLoginIdentifier(e.target.value)}
-                  className="py-6 text-base"
-                  autoComplete="username email"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="loginPassword" className="text-lg flex items-center"><Lock className="mr-2 opacity-70" />Password</Label>
-                <Input 
-                  id="loginPassword" 
-                  type="password"
-                  placeholder="Enter your password" 
-                  value={loginPassword}
-                  onChange={(e) => setLoginPassword(e.target.value)}
-                  className="py-6 text-base"
-                  autoComplete="current-password"
-                />
-              </div>
-            </CardContent>
-            <CardFooter className="flex flex-col space-y-3">
-              <p className="text-xs text-muted-foreground text-center mb-2 px-4">
-                Note: For prototype purposes, passwords are not securely stored. Do not use real passwords.
-              </p>
-              <Button onClick={() => handleLogin('fan')} className="w-full text-lg py-6">
-                <LogIn className="mr-2"/> Login as Fan
-              </Button>
-              <Button onClick={() => handleLogin('artist')} variant="outline" className="w-full text-lg py-6">
-                <UserCog className="mr-2"/> Login as Artist
-              </Button>
-            </CardFooter>
-          </TabsContent>
 
-          <TabsContent value="signup">
+      {showForgotPassword ? (
+        <Card className="w-full max-w-md shadow-2xl">
+          <CardHeader className="text-center">
+            <CardTitle className="text-3xl font-bold">Reset Password</CardTitle>
+            <CardDescription>
+              {forgotPasswordStep === 'enterEmail' 
+                ? "Enter your email to receive (mock) reset instructions."
+                : `Enter a new password for ${forgotEmail}.`}
+            </CardDescription>
+          </CardHeader>
+          {forgotPasswordStep === 'enterEmail' && (
             <CardContent className="space-y-6 pt-6">
               <div className="space-y-2">
-                <Label htmlFor="signupUsername" className="text-lg flex items-center"><User className="mr-2 opacity-70" />Choose Username</Label>
+                <Label htmlFor="forgotEmail" className="text-lg flex items-center"><Mail className="mr-2 opacity-70" />Your Email</Label>
                 <Input 
-                  id="signupUsername" 
-                  placeholder="Create a username" 
-                  value={signupUsername}
-                  onChange={(e) => setSignupUsername(e.target.value)}
-                  className="py-6 text-base"
-                  autoComplete="new-username"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="signupEmail" className="text-lg flex items-center"><Mail className="mr-2 opacity-70" />Your Email</Label>
-                <Input 
-                  id="signupEmail" 
+                  id="forgotEmail" 
                   type="email"
-                  placeholder="Enter your email" 
-                  value={signupEmail}
-                  onChange={(e) => setSignupEmail(e.target.value)}
+                  placeholder="Enter your registered email" 
+                  value={forgotEmail}
+                  onChange={(e) => setForgotEmail(e.target.value)}
                   className="py-6 text-base"
                   autoComplete="email"
                 />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="signupPassword" className="text-lg flex items-center"><Lock className="mr-2 opacity-70" />Create Password</Label>
+            </CardContent>
+          )}
+          {forgotPasswordStep === 'resetPassword' && (
+            <CardContent className="space-y-6 pt-6">
+               <div className="space-y-2">
+                <Label htmlFor="newPassword" className="text-lg flex items-center"><Lock className="mr-2 opacity-70" />New Password</Label>
                 <Input 
-                  id="signupPassword" 
+                  id="newPassword" 
                   type="password"
-                  placeholder="Create a password" 
-                  value={signupPassword}
-                  onChange={(e) => setSignupPassword(e.target.value)}
+                  placeholder="Enter your new password" 
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
                   className="py-6 text-base"
                   autoComplete="new-password"
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="signupConfirmPassword" className="text-lg flex items-center"><Lock className="mr-2 opacity-70" />Confirm Password</Label>
+                <Label htmlFor="confirmNewPassword" className="text-lg flex items-center"><Lock className="mr-2 opacity-70" />Confirm New Password</Label>
                 <Input 
-                  id="signupConfirmPassword" 
+                  id="confirmNewPassword" 
                   type="password"
-                  placeholder="Confirm your password" 
-                  value={signupConfirmPassword}
-                  onChange={(e) => setSignupConfirmPassword(e.target.value)}
+                  placeholder="Confirm your new password" 
+                  value={confirmNewPassword}
+                  onChange={(e) => setConfirmNewPassword(e.target.value)}
                   className="py-6 text-base"
                   autoComplete="new-password"
                 />
               </div>
             </CardContent>
-            <CardFooter className="flex flex-col space-y-3">
-              <p className="text-xs text-muted-foreground text-center mb-2 px-4">
-                 Note: For prototype purposes, passwords are not securely stored. Do not use real passwords.
-              </p>
-              <Button onClick={() => handleSignup('fan')} className="w-full text-lg py-6">
-                <UserPlusIcon className="mr-2"/> Sign Up as Fan
+          )}
+          <CardFooter className="flex flex-col space-y-3">
+            {forgotPasswordStep === 'enterEmail' && (
+              <Button onClick={handleSendResetInstructions} className="w-full text-lg py-6">
+                Send Reset Instructions
               </Button>
-              <Button onClick={() => handleSignup('artist')} variant="outline" className="w-full text-lg py-6">
-                <UserCog className="mr-2"/> Sign Up as Artist
+            )}
+            {forgotPasswordStep === 'resetPassword' && (
+              <Button onClick={handleResetPasswordSubmit} className="w-full text-lg py-6">
+                Set New Password
               </Button>
-            </CardFooter>
-          </TabsContent>
-        </Tabs>
-      </Card>
+            )}
+            <Button variant="outline" onClick={handleBackToLogin} className="w-full text-lg py-6">
+              <ArrowLeft className="mr-2"/> Back to Login
+            </Button>
+          </CardFooter>
+        </Card>
+      ) : (
+        <Card className="w-full max-w-md shadow-2xl">
+          <CardHeader className="text-center">
+            <CardTitle className="text-3xl font-bold">Sway Account</CardTitle>
+            <CardDescription>Login or create an account to continue.</CardDescription>
+          </CardHeader>
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="login" className="py-3 text-base">
+                <LogIn className="mr-2" /> Login
+              </TabsTrigger>
+              <TabsTrigger value="signup" className="py-3 text-base">
+                <UserPlusIcon className="mr-2" /> Sign Up
+              </TabsTrigger>
+            </TabsList>
+            
+            <TabsContent value="login">
+              <CardContent className="space-y-6 pt-6">
+                <div className="space-y-2">
+                  <Label htmlFor="loginIdentifier" className="text-lg flex items-center"><VenetianMask className="mr-2 opacity-70" />Username or Email</Label>
+                  <Input 
+                    id="loginIdentifier" 
+                    placeholder="Enter username or email" 
+                    value={loginIdentifier}
+                    onChange={(e) => setLoginIdentifier(e.target.value)}
+                    className="py-6 text-base"
+                    autoComplete="username email"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="loginPassword" className="text-lg flex items-center"><Lock className="mr-2 opacity-70" />Password</Label>
+                  <Input 
+                    id="loginPassword" 
+                    type="password"
+                    placeholder="Enter your password" 
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                    className="py-6 text-base"
+                    autoComplete="current-password"
+                  />
+                </div>
+                <Button variant="link" className="px-0 font-normal text-sm h-auto py-0 self-start mt-1 text-muted-foreground hover:text-primary" onClick={() => {setShowForgotPassword(true); setForgotPasswordStep('enterEmail');}}>
+                  Forgot Password?
+                </Button>
+              </CardContent>
+              <CardFooter className="flex flex-col space-y-3">
+                <p className="text-xs text-muted-foreground text-center mb-2 px-4">
+                  Note: For prototype purposes, passwords are not securely stored. Do not use real passwords.
+                </p>
+                <Button onClick={() => handleLogin('fan')} className="w-full text-lg py-6">
+                  <LogIn className="mr-2"/> Login as Fan
+                </Button>
+                <Button onClick={() => handleLogin('artist')} variant="outline" className="w-full text-lg py-6">
+                  <UserCog className="mr-2"/> Login as Artist
+                </Button>
+              </CardFooter>
+            </TabsContent>
+
+            <TabsContent value="signup">
+              <CardContent className="space-y-6 pt-6">
+                <div className="space-y-2">
+                  <Label htmlFor="signupUsername" className="text-lg flex items-center"><User className="mr-2 opacity-70" />Choose Username</Label>
+                  <Input 
+                    id="signupUsername" 
+                    placeholder="Create a username" 
+                    value={signupUsername}
+                    onChange={(e) => setSignupUsername(e.target.value)}
+                    className="py-6 text-base"
+                    autoComplete="new-username"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="signupEmail" className="text-lg flex items-center"><Mail className="mr-2 opacity-70" />Your Email</Label>
+                  <Input 
+                    id="signupEmail" 
+                    type="email"
+                    placeholder="Enter your email" 
+                    value={signupEmail}
+                    onChange={(e) => setSignupEmail(e.target.value)}
+                    className="py-6 text-base"
+                    autoComplete="email"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="signupPassword" className="text-lg flex items-center"><Lock className="mr-2 opacity-70" />Create Password</Label>
+                  <Input 
+                    id="signupPassword" 
+                    type="password"
+                    placeholder="Create a password" 
+                    value={signupPassword}
+                    onChange={(e) => setSignupPassword(e.target.value)}
+                    className="py-6 text-base"
+                    autoComplete="new-password"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="signupConfirmPassword" className="text-lg flex items-center"><Lock className="mr-2 opacity-70" />Confirm Password</Label>
+                  <Input 
+                    id="signupConfirmPassword" 
+                    type="password"
+                    placeholder="Confirm your password" 
+                    value={signupConfirmPassword}
+                    onChange={(e) => setSignupConfirmPassword(e.target.value)}
+                    className="py-6 text-base"
+                    autoComplete="new-password"
+                  />
+                </div>
+              </CardContent>
+              <CardFooter className="flex flex-col space-y-3">
+                <p className="text-xs text-muted-foreground text-center mb-2 px-4">
+                  Note: For prototype purposes, passwords are not securely stored. Do not use real passwords.
+                </p>
+                <Button onClick={() => handleSignup('fan')} className="w-full text-lg py-6">
+                  <UserPlusIcon className="mr-2"/> Sign Up as Fan
+                </Button>
+                <Button onClick={() => handleSignup('artist')} variant="outline" className="w-full text-lg py-6">
+                  <UserCog className="mr-2"/> Sign Up as Artist
+                </Button>
+              </CardFooter>
+            </TabsContent>
+          </Tabs>
+        </Card>
+      )}
        <footer className="text-center py-8 mt-8 text-muted-foreground">
           <p>&copy; {new Date().getFullYear()} Sway. Connect with artists.</p>
         </footer>
@@ -354,3 +484,5 @@ export default function AccountPage() {
     </Suspense>
   );
 }
+
+    
