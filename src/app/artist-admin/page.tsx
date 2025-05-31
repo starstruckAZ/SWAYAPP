@@ -17,8 +17,9 @@ import { useToast } from "@/hooks/use-toast";
 import useLocalStorage from '@/hooks/use-local-storage';
 import type { ArtistProfile, AppUser, Artist as ArtistType, Post, ThirdPartyPaymentLink } from '@/lib/types';
 import { PostCreator } from '@/components/artist-admin/PostCreator';
-import { Trash2, PlusCircle, User, Link as LinkIcon, Save, Home, MessageSquarePlus, LogOut, DollarSign, CreditCard } from 'lucide-react';
+import { Trash2, PlusCircle, User, Link as LinkIcon, Save, Home, MessageSquarePlus, LogOut, DollarSign, CreditCard, Settings } from 'lucide-react';
 import { SwayLogo } from '@/components/icons/SwayLogo';
+import { ThemeToggle } from "@/components/ThemeToggle"; // Added ThemeToggle import
 
 const CURRENT_USER_KEY = "sway-currentUser";
 const ARTIST_PROFILE_BASE_KEY = "sway-artistProfile";
@@ -38,7 +39,7 @@ const thirdPartyPaymentLinkSchema = z.object({
 
 const subscriptionTierSchema = z.object({
   price: z.coerce.number().min(0, "Price cannot be negative.").optional(),
-  description: z.string().max(200, "Subscription benefits description is too long.").optional(), // Description of subscription benefits
+  description: z.string().max(200, "Subscription benefits description is too long.").optional(), 
 }).optional();
 
 const artistProfileFormSchema = z.object({
@@ -176,8 +177,8 @@ export default function ArtistAdminPage() {
       profilePictureDataUrl: data.profilePictureDataUrl,
       links: data.links,
       followers: storedProfile?.followers || [], 
-      subscriptionTier: (data.subscriptionTier?.price !== undefined && data.subscriptionTier?.description !== undefined) ? 
-        { price: data.subscriptionTier.price, description: data.subscriptionTier.description } : undefined,
+      subscriptionTier: (data.subscriptionTier?.price !== undefined || data.subscriptionTier?.description ) ? 
+        { price: data.subscriptionTier.price, description: data.subscriptionTier.description || "" } : undefined,
       subscribers: storedProfile?.subscribers || [],
       thirdPartyPaymentLinks: data.thirdPartyPaymentLinks,
     };
@@ -223,7 +224,7 @@ export default function ArtistAdminPage() {
             Artist Admin Panel
           </h1>
           <p className="text-muted-foreground">Logged in as: {artistUser.username} ({artistUser.email})</p>
-          <div className="mt-4 space-x-2">
+          <div className="mt-4 space-x-2 flex items-center justify-center">
             <Button variant="outline" onClick={() => router.push(`/artist/${artistUser.id}`)}>
               <Home className="mr-2" />
               View My Artist Page
@@ -231,6 +232,10 @@ export default function ArtistAdminPage() {
              <Button variant="ghost" onClick={handleLogout}>
               <LogOut className="mr-2" />
               Logout
+            </Button>
+            <ThemeToggle />
+            <Button variant="ghost" size="icon" disabled> {/* Placeholder for settings */}
+              <Settings className="mr-2" />
             </Button>
           </div>
         </header>
@@ -367,7 +372,7 @@ export default function ArtistAdminPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center"><CreditCard className="mr-2 text-primary" /> Third-Party Payment Links</CardTitle>
-              <CardDescription>Add links to your PayPal, Cash App, etc. (for "premium" version).</CardDescription>
+              <CardDescription>Add links to your PayPal, Cash App, etc.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               {paymentLinksFields.map((field, index) => (

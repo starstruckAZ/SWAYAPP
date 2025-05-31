@@ -1,3 +1,4 @@
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -8,43 +9,89 @@ body {
 
 @layer base {
   :root {
-    --background: 270 7% 15%; /* #262229 */
-    --foreground: 0 0% 98%; /* Light gray / White */
+    --background: 0 0% 100%; /* White */
+    --foreground: 270 7% 10%; /* Dark Gray / Almost Black */
 
-    --card: 270 7% 20%; /* Slightly lighter than background */
-    --card-foreground: 0 0% 98%;
+    --card: 0 0% 98%; /* Off-white */
+    --card-foreground: 270 7% 10%;
 
-    --popover: 270 7% 18%; /* Similar to card or slightly darker */
-    --popover-foreground: 0 0% 98%;
+    --popover: 0 0% 98%;
+    --popover-foreground: 270 7% 10%;
 
-    --primary: 274 65% 60%; /* #A052DE */
-    --primary-foreground: 0 0% 98%; /* White text on primary */
+    --primary: 274 65% 50%; /* Purple */
+    --primary-foreground: 0 0% 100%; /* White */
 
-    --secondary: 197 71% 65%; /* #64C5E8 - Using accent as secondary */
-    --secondary-foreground: 270 7% 10%; /* Dark text on secondary/accent */
+    --secondary: 197 71% 55%; /* Blue/Cyan */
+    --secondary-foreground: 0 0% 100%; /* White */
 
-    --muted: 270 7% 25%; /* Muted version of background */
-    --muted-foreground: 0 0% 60%; /* Lighter gray for muted text */
+    --muted: 0 0% 95%; /* Light Gray */
+    --muted-foreground: 0 0% 40%; /* Medium-Dark Gray */
 
-    --accent: 197 71% 65%; /* #64C5E8 */
-    --accent-foreground: 270 7% 10%; /* Dark text on accent */
+    --accent: 197 71% 55%; /* Blue/Cyan */
+    --accent-foreground: 0 0% 100%; /* White */
 
-    --destructive: 0 84.2% 60.2%; /* Default ShadCN red */
-    --destructive-foreground: 0 0% 98%;
+    --destructive: 0 84.2% 60.2%; /* Red */
+    --destructive-foreground: 0 0% 100%; /* White */
 
-    --border: 270 7% 30%; /* Border color */
-    --input: 270 7% 30%; /* Input background */
-    --ring: 197 71% 70%; /* Ring color - accent based */
+    --border: 0 0% 90%; /* Light Gray Border */
+    --input: 0 0% 90%; /* Light Gray Input Background */
+    --ring: 274 65% 55%; /* Purple Ring */
 
     --radius: 0.5rem;
 
-    --chart-1: 274 65% 70%; /* Variations of primary */
-    --chart-2: 274 65% 50%;
-    --chart-3: 197 71% 75%; /* Variations of accent */
-    --chart-4: 197 71% 55%;
-    --chart-5: 0 0% 70%;   /* Neutral gray */
+    --chart-1: 274 65% 60%;
+    --chart-2: 274 65% 40%;
+    --chart-3: 197 71% 65%;
+    --chart-4: 197 71% 45%;
+    --chart-5: 0 0% 50%;
     
-    /* Sidebar variables, adjusted for the dark theme */
+    /* Sidebar variables - Light Theme */
+    --sidebar-background: 0 0% 96%;
+    --sidebar-foreground: 270 7% 15%;
+    --sidebar-primary: 274 65% 50%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 197 71% 55%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 0 0% 88%;
+    --sidebar-ring: 274 65% 55%;
+  }
+
+  .dark {
+    --background: 270 7% 15%;
+    --foreground: 0 0% 98%;
+
+    --card: 270 7% 20%;
+    --card-foreground: 0 0% 98%;
+
+    --popover: 270 7% 18%;
+    --popover-foreground: 0 0% 98%;
+
+    --primary: 274 65% 60%;
+    --primary-foreground: 0 0% 98%;
+
+    --secondary: 197 71% 65%;
+    --secondary-foreground: 270 7% 10%;
+
+    --muted: 270 7% 25%;
+    --muted-foreground: 0 0% 60%;
+
+    --accent: 197 71% 65%;
+    --accent-foreground: 270 7% 10%;
+
+    --destructive: 0 72.2% 50.6%; 
+    --destructive-foreground: 0 0% 98%;
+
+    --border: 270 7% 30%;
+    --input: 270 7% 30%;
+    --ring: 197 71% 70%;
+
+    --chart-1: 274 65% 70%;
+    --chart-2: 274 65% 50%;
+    --chart-3: 197 71% 75%;
+    --chart-4: 197 71% 55%;
+    --chart-5: 0 0% 70%;
+    
+    /* Sidebar variables - Dark Theme */
     --sidebar-background: 270 7% 12%;
     --sidebar-foreground: 0 0% 85%;
     --sidebar-primary: 274 65% 60%;

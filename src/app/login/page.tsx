@@ -14,21 +14,20 @@ import { SwayLogo } from '@/components/icons/SwayLogo';
 import { User, UserCog, LogIn, UserPlusIcon, Mail, Lock, VenetianMask } from 'lucide-react';
 import type { AppUser, Fan, Artist, ArtistProfile } from '@/lib/types';
 import { Skeleton } from "@/components/ui/skeleton";
+import { ThemeToggle } from "@/components/ThemeToggle"; // Added ThemeToggle import
 
 const USERS_KEY = "sway-users";
 const CURRENT_USER_KEY = "sway-currentUser";
-const ARTIST_PROFILE_BASE_KEY = "sway-artistProfile"; // For SWAY profile
+const ARTIST_PROFILE_BASE_KEY = "sway-artistProfile"; 
 
-// SWAY Official Account Details
 const SWAY_ARTIST_ID = "sway_official_artist";
 const SWAY_USERNAME = "SWAY Official";
 const SWAY_EMAIL = "starstruckunlimited@gmail.com";
-const SWAY_PASSWORD = "sway_default_password"; // Prototype only
+const SWAY_PASSWORD = "sway_default_password"; 
 const SWAY_PROFILE_PIC_DATA_URI = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDAiIGhlaWdodD0iNTAiIHZpZXdCb3g9IjAgMCAxMDAgNTAiPjxyZWN0IHdpZHRoPSIxMDAiIGhlaWdodD0iNTAiIGZpbGw9IiMyNjIyMjkiIC8+PHRleHQgeD0iNTAiIHk9IjMwIiBmb250LWZhbWlseT0iQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjAiIGZpbGw9IiNGOTczMTYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtd2VpZ2h0PSJib2xkIj5TV0FZPC90ZXh0Pjwvc3ZnPg==";
 const SWAY_BIO = "Welcome to SWAY! Follow us for platform updates, news, and tips on how to make the most of your experience.";
 
 
-// This component contains the original logic that uses useSearchParams
 function LoginPageInternal() {
   const router = useRouter();
   const searchParams = useSearchParams(); 
@@ -62,7 +61,6 @@ function LoginPageInternal() {
     }
   }, [isMounted, currentUser, router]); 
 
-  // Seed SWAY official account if it doesn't exist
   useEffect(() => {
     if (isMounted) {
       const swayUserExists = users.some(user => user.id === SWAY_ARTIST_ID);
@@ -146,7 +144,6 @@ function LoginPageInternal() {
     setCurrentUser(newUser);
     toast({ title: "Signup Successful", description: `Welcome, ${newUser.username}!` });
 
-    // Auto-follow SWAY Official account
     const swayProfileKey = `${ARTIST_PROFILE_BASE_KEY}-${SWAY_ARTIST_ID}`;
     const storedSwayProfileString = localStorage.getItem(swayProfileKey);
     if (storedSwayProfileString) {
@@ -181,6 +178,9 @@ function LoginPageInternal() {
 
   return (
     <main className="flex flex-col items-center justify-center min-h-screen p-4 md:p-8 bg-background text-foreground font-sans">
+      <div className="absolute top-4 right-4">
+        <ThemeToggle />
+      </div>
       <div className="flex justify-center mb-8">
         <SwayLogo />
       </div>
@@ -309,7 +309,6 @@ function LoginPageInternal() {
   );
 }
 
-// Fallback component for Suspense
 function LoginPageLoadingFallback() {
   return (
     <main className="flex flex-col items-center justify-center min-h-screen p-4 md:p-8 bg-background text-foreground font-sans">
@@ -318,27 +317,27 @@ function LoginPageLoadingFallback() {
       </div>
       <Card className="w-full max-w-md shadow-2xl">
         <CardHeader className="text-center">
-          <Skeleton className="h-8 w-3/4 mx-auto" /> {/* CardTitle */}
-          <Skeleton className="h-4 w-1/2 mx-auto mt-2" /> {/* CardDescription */}
+          <Skeleton className="h-8 w-3/4 mx-auto" /> 
+          <Skeleton className="h-4 w-1/2 mx-auto mt-2" /> 
         </CardHeader>
-        <div className="grid grid-cols-2 p-1 bg-muted rounded-md mx-6 mb-6"> {/* TabsList Skeleton */}
+        <div className="grid grid-cols-2 p-1 bg-muted rounded-md mx-6 mb-6"> 
             <Skeleton className="h-10 rounded-sm" />
             <Skeleton className="h-10 rounded-sm" />
         </div>
-        <CardContent className="space-y-6 pt-6"> {/* Mimicking one tab's content */}
+        <CardContent className="space-y-6 pt-6"> 
           <div className="space-y-2">
-            <Skeleton className="h-6 w-1/3" /> {/* Label: "Username or Email" */}
-            <Skeleton className="h-12 w-full" /> {/* Input */}
+            <Skeleton className="h-6 w-1/3" /> 
+            <Skeleton className="h-12 w-full" /> 
           </div>
           <div className="space-y-2">
-            <Skeleton className="h-6 w-1/4" /> {/* Label: "Password" */}
-            <Skeleton className="h-12 w-full" /> {/* Input */}
+            <Skeleton className="h-6 w-1/4" /> 
+            <Skeleton className="h-12 w-full" /> 
           </div>
         </CardContent>
         <CardFooter className="flex flex-col space-y-3">
-            <Skeleton className="h-4 w-3/4 mx-auto mb-2"/> {/* Note */}
-            <Skeleton className="h-12 w-full" /> {/* Button */}
-            <Skeleton className="h-12 w-full" /> {/* Button */}
+            <Skeleton className="h-4 w-3/4 mx-auto mb-2"/> 
+            <Skeleton className="h-12 w-full" /> 
+            <Skeleton className="h-12 w-full" /> 
         </CardFooter>
       </Card>
       <footer className="text-center py-8 mt-8 text-muted-foreground">
@@ -348,7 +347,6 @@ function LoginPageLoadingFallback() {
   );
 }
 
-// The default export which wraps the actual content with Suspense
 export default function AccountPage() {
   return (
     <Suspense fallback={<LoginPageLoadingFallback />}>
@@ -356,6 +354,3 @@ export default function AccountPage() {
     </Suspense>
   );
 }
-    
-
-    

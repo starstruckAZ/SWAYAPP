@@ -4,8 +4,8 @@
 import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
-import { Settings, Heart, MessageCircle, UserCircle, List, BarChart3, Users, Home, PlusSquare, Tag, Layers, Newspaper, Filter, ChevronsDown, Send, Check, Share2, LogOut } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Settings, Heart, MessageCircle, UserCircle, List, BarChart3, Users, Home, PlusSquare, Tag, Layers, Newspaper, Filter, ChevronsDown, Send, Check, Share2, LogOut, Search } from "lucide-react";
 import { formatDistanceToNow } from 'date-fns';
 
 import { SwayLogo } from "@/components/icons/SwayLogo";
@@ -19,14 +19,15 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { Progress } from "@/components/ui/progress";
-import { SearchArtists } from "@/components/SearchArtists"; // Import the search component
+import { SearchArtists } from "@/components/SearchArtists";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
+} from "@/components/ui/select";
+import { ThemeToggle } from "@/components/ThemeToggle"; // Added ThemeToggle import
 
 const CURRENT_USER_KEY = "sway-currentUser";
 const ALL_USERS_KEY = "sway-users";
@@ -35,7 +36,6 @@ const ARTIST_PROFILE_BASE_KEY = "sway-artistProfile";
 const MOCK_BASE_TIMESTAMP = new Date('2024-07-30T10:00:00Z').getTime();
 const NEWS_ITEMS_PER_PAGE = 5;
 
-// SWAY Official Account Details (for posts and profile seeding)
 const SWAY_ARTIST_ID = "sway_official_artist";
 const SWAY_USERNAME = "SWAY Official";
 const SWAY_PROFILE_PIC_DATA_URI = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDAiIGhlaWdodD0iNTAiIHZpZXdCb3g9IjAgMCAxMDAgNTAiPjxyZWN0IHdpZHRoPSIxMDAiIGhlaWdodD0iNTAiIGZpbGw9IiMyNjIyMjkiIC8+PHRleHQgeD0iNTAiIHk9IjMwIiBmb250LWZhbWlseT0iQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjAiIGZpbGw9IiNGOTczMTYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtd2VpZ2h0PSJib2xkIj5TV0FZPC90ZXh0Pjwvc3ZnPg==";
@@ -50,7 +50,7 @@ const initialMockPosts: Post[] = [
     artistProfilePictureUrl: SWAY_PROFILE_PIC_DATA_URI,
     message: '🎉 Welcome to Sway! Connect with your favorite artists, discover new music, and engage like never before. #WelcomeToSway #ArtistFanConnection',
     photoDataUrl: 'https://placehold.co/600x400.png',
-    timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 5, // 5 mins ago
+    timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 5,
     likes: ['fan1', 'fan2'],
     comments: [],
     hashtags: ["#WelcomeToSway", "#ArtistFanConnection", "#NewPlatform"],
@@ -92,7 +92,7 @@ const initialMockPosts: Post[] = [
     artistId: 'artistMock2',
     artistName: 'Synthwave Sonata',
     artistProfilePictureUrl: 'https://placehold.co/100x100.png',
-    message: 'Studio vibes today! Working on some new tracks. What kind of sounds are you hoping to hear on the next album? 🤔🎧',
+    message: 'Studio vibes today! Working on some new tracks. What kind of sounds are you hoping to hear on the next album? 🤔🎧 #StudioLife #NewMusic',
     photoDataUrl: 'https://placehold.co/600x400.png',
     timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 3,
     likes: ['fan4', 'fan5'],
@@ -107,7 +107,7 @@ const initialMockPosts: Post[] = [
     artistProfilePictureUrl: SWAY_PROFILE_PIC_DATA_URI,
     message: 'Did you know? You can earn points by interacting with posts, following artists, and subscribing! Check your profile for your point balance. #SwayPoints #FanEngagement',
     photoDataUrl: 'https://placehold.co/600x400.png',
-    timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 6, // 6 hours ago
+    timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 6,
     likes: ['fan3', 'fan4'],
     comments: [],
     hashtags: ["#SwayPoints", "#FanEngagement", "#GetInvolved"],
@@ -118,7 +118,7 @@ const initialMockPosts: Post[] = [
     artistId: 'artistMock3',
     artistName: 'Acoustic Dreams',
     artistProfilePictureUrl: 'https://placehold.co/100x100.png',
-    message: 'Just released a new acoustic cover on YouTube! Link in bio. Let me know what you think! ❤️',
+    message: 'Just released a new acoustic cover on YouTube! Link in bio. Let me know what you think! ❤️ #AcousticCover #NewMusic',
     photoDataUrl: 'https://placehold.co/600x400.png',
     timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 24,
     likes: ['fan1', 'fan6', 'fan7', 'fan8'],
@@ -126,7 +126,7 @@ const initialMockPosts: Post[] = [
       { id: 'comment2', postId: 'mockpost3', fanId: 'fan6', fanName: 'GuitarFan', text: 'Beautiful cover!', timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 5 },
       { id: 'comment3', postId: 'mockpost3', fanId: 'fan1', fanName: 'MusicLover101', text: 'So soothing!', timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 30 }
     ],
-    hashtags: ["#AcousticCover", "#YouTubeMusic"],
+    hashtags: ["#AcousticCover", "#NewMusic"],
     categories: ["Music", "Video"],
     poll: {
       question: "Which song should I cover next?",
@@ -153,7 +153,7 @@ const initialMockPosts: Post[] = [
   },
 ];
 
-const MOCK_FOLLOWED_ARTIST_IDS = ['artistMock1', 'artistMock3', SWAY_ARTIST_ID]; // SWAY added here
+const MOCK_FOLLOWED_ARTIST_IDS = ['artistMock1', 'artistMock3', SWAY_ARTIST_ID];
 
 const mockNewsItems: NewsItem[] = [
   { id: 'news1', headline: 'Blockbuster Movie Sequel Announced for Next Summer', sourceName: 'Variety', sourceUrl: 'https://variety.com', articleUrl: '#', thumbnailUrl: 'https://placehold.co/300x200.png', category: 'Film', timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 5, description: 'The highly anticipated sequel to "Galactic Warriors" is set to start production soon.', dataAiHint: "movie film" },
@@ -189,6 +189,7 @@ const PostTimestampDisplay = ({ timestamp }: { timestamp: number }) => {
 
 export default function SwayFeedPage() {
   const router = useRouter();
+  const searchParamsHook = useSearchParams(); // Renamed to avoid conflict
   const { toast } = useToast();
   const [currentUser, setCurrentUser] = useLocalStorage<AppUser | null>(CURRENT_USER_KEY, null);
   const [allUsers, setAllUsers] = useLocalStorage<AppUser[]>(ALL_USERS_KEY, []);
@@ -200,6 +201,9 @@ export default function SwayFeedPage() {
 
   const [newsVisibleCount, setNewsVisibleCount] = useState(NEWS_ITEMS_PER_PAGE);
   const [selectedNewsCategory, setSelectedNewsCategory] = useState<NewsCategory | "All">("All");
+  
+  const [activeHashtagFilter, setActiveHashtagFilter] = useState<string | null>(null);
+
 
   const loggedInArtistProfileForAvatarKey = useMemo(() =>
     currentUser && currentUser.role === 'artist' ? `${ARTIST_PROFILE_BASE_KEY}-${currentUser.id}` : 'sway-dummy-profile-key-mainfeedpage',
@@ -220,13 +224,14 @@ export default function SwayFeedPage() {
       const swayProfileKey = `${ARTIST_PROFILE_BASE_KEY}-${SWAY_ARTIST_ID}`;
       const storedSwayProfile = localStorage.getItem(swayProfileKey);
       if (!storedSwayProfile) {
+        const existingUsers = JSON.parse(localStorage.getItem(ALL_USERS_KEY) || "[]") as AppUser[];
         const swayArtistProfileData: ArtistProfile = {
           artistId: SWAY_ARTIST_ID,
           name: SWAY_USERNAME,
           bio: SWAY_BIO,
           profilePictureDataUrl: SWAY_PROFILE_PIC_DATA_URI,
           links: [],
-          followers: allUsers.filter(u => u.id !== SWAY_ARTIST_ID).map(u => u.id), 
+          followers: existingUsers.filter(u => u.id !== SWAY_ARTIST_ID).map(u => u.id), 
           subscribers: [],
           thirdPartyPaymentLinks: [],
         };
@@ -234,7 +239,17 @@ export default function SwayFeedPage() {
       }
     }
 
-  }, [isMounted, currentUser, router, allUsers]);
+  }, [isMounted, currentUser, router]);
+
+  useEffect(() => {
+    const hashtagFromQuery = searchParamsHook.get("hashtag");
+    if (hashtagFromQuery) {
+      setActiveHashtagFilter(hashtagFromQuery);
+      setActiveTab("feed"); // Switch to feed tab if hashtag is present
+    } else {
+      setActiveHashtagFilter(null);
+    }
+  }, [searchParamsHook]);
 
   const fanUser = useMemo(() => {
     if (currentUser && currentUser.role === 'fan') {
@@ -247,16 +262,40 @@ export default function SwayFeedPage() {
   const loggedInUserProfileLink = useMemo(() => currentUser?.role === 'artist' ? `/artist/${currentUser.id}` : '/', [currentUser]);
 
   const sortedAllPosts = useMemo(() => {
-      return [...allPosts].sort((a,b) => b.timestamp - a.timestamp)
+      let postsToFilter = [...allPosts];
+      if (activeHashtagFilter) {
+        postsToFilter = postsToFilter.filter(post => 
+            post.hashtags && post.hashtags.some(ht => ht.toLowerCase() === `#${activeHashtagFilter.toLowerCase()}`)
+        );
+      }
+      return postsToFilter.sort((a,b) => b.timestamp - a.timestamp);
     },
-  [allPosts]);
+  [allPosts, activeHashtagFilter]);
 
   const followedPosts = useMemo(() => {
     if (fanUser) {
-      return sortedAllPosts.filter(post => MOCK_FOLLOWED_ARTIST_IDS.includes(post.artistId));
+      let postsToFilter = allPosts.filter(post => MOCK_FOLLOWED_ARTIST_IDS.includes(post.artistId));
+      if (activeHashtagFilter) {
+         postsToFilter = postsToFilter.filter(post => 
+            post.hashtags && post.hashtags.some(ht => ht.toLowerCase() === `#${activeHashtagFilter.toLowerCase()}`)
+        );
+      }
+      return postsToFilter.sort((a,b) => b.timestamp - a.timestamp);
     }
     return [];
-  }, [fanUser, sortedAllPosts]);
+  }, [fanUser, allPosts, activeHashtagFilter]);
+
+  const handleHashtagClick = (hashtag: string) => {
+    const cleanedHashtag = hashtag.startsWith("#") ? hashtag.substring(1) : hashtag;
+    setActiveHashtagFilter(cleanedHashtag);
+    setActiveTab("feed");
+    router.push(`/?hashtag=${cleanedHashtag}`, { scroll: false });
+  };
+
+  const clearHashtagFilter = () => {
+    setActiveHashtagFilter(null);
+    router.push(`/`, { scroll: false });
+  };
 
   const newsCategories = useMemo(() => {
     const allCategoriesSet = new Set(mockNewsItems.map(item => item.category));
@@ -504,7 +543,14 @@ export default function SwayFeedPage() {
                 <div className="flex flex-wrap gap-2 items-center">
                   <Tag className="w-4 h-4 text-muted-foreground" />
                   {post.hashtags.map(tag => (
-                    <Badge key={tag} variant="outline" className="text-xs">{tag}</Badge>
+                     <Badge 
+                        key={tag} 
+                        variant="outline" 
+                        className="text-xs cursor-pointer hover:bg-accent/50"
+                        onClick={() => handleHashtagClick(tag)}
+                    >
+                        {tag}
+                    </Badge>
                   ))}
                 </div>
               )}
@@ -526,7 +572,6 @@ export default function SwayFeedPage() {
               </div>
             </div>
 
-            {/* Comments Section */}
             <div className="w-full space-y-3 mt-2">
               {(post.comments || []).sort((a,b) => a.timestamp - b.timestamp).map(comment => (
                 <div key={comment.id} className="text-sm p-2 rounded-md bg-muted/30">
@@ -540,7 +585,6 @@ export default function SwayFeedPage() {
               {(post.comments || []).length === 0 && <p className="text-xs text-muted-foreground">No comments yet.</p>}
             </div>
 
-            {/* Comment Input */}
             {fanUser && (
               <div className="w-full flex items-center space-x-2 mt-3 pt-3 border-t border-border">
                 <Avatar className="w-8 h-8">
@@ -640,6 +684,7 @@ export default function SwayFeedPage() {
                     <LogOut className="w-6 h-6 text-muted-foreground hover:text-primary" />
                 </Button>
             }
+            <ThemeToggle /> 
             <Link href={settingsLinkPath} passHref>
               <Button variant="ghost" size="icon" aria-label="Account Settings or Admin Panel">
                 <Settings className="w-6 h-6 text-muted-foreground hover:text-primary" />
@@ -659,6 +704,18 @@ export default function SwayFeedPage() {
           </p>
         )}
 
+        {activeHashtagFilter && (
+          <div className="flex items-center justify-center gap-2 p-2 mb-4 rounded-md border border-primary/50 bg-primary/10">
+            <p className="text-sm text-primary">
+              Showing posts tagged: <span className="font-semibold">#{activeHashtagFilter}</span>
+            </p>
+            <Button variant="ghost" size="sm" onClick={clearHashtagFilter} className="text-primary hover:text-primary/80 h-auto p-1">
+              Clear Filter
+            </Button>
+          </div>
+        )}
+
+
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="grid w-full grid-cols-4 mb-6">
             <TabsTrigger value="feed" className="py-3 text-sm md:text-base">
@@ -676,13 +733,17 @@ export default function SwayFeedPage() {
           </TabsList>
 
           <TabsContent value="feed" className="space-y-6">
-            <h1 className="text-3xl font-bold tracking-tight text-center text-primary">
-              Artist Updates
-            </h1>
+            {!activeHashtagFilter && (
+                <h1 className="text-3xl font-bold tracking-tight text-center text-primary">
+                Artist Updates
+                </h1>
+            )}
             {sortedAllPosts.length > 0 ? (
               sortedAllPosts.map(renderPostCard)
             ) : (
-              <p className="text-center text-muted-foreground py-10">No posts yet. Stay tuned!</p>
+              <p className="text-center text-muted-foreground py-10">
+                {activeHashtagFilter ? `No posts found for #${activeHashtagFilter}.` : "No posts yet. Stay tuned!"}
+                </p>
             )}
           </TabsContent>
 
@@ -728,7 +789,9 @@ export default function SwayFeedPage() {
               followedPosts.map(renderPostCard)
             )}
             {fanUser && followedPosts.length === 0 && (
-               <p className="text-center text-muted-foreground py-10">You're not following any artists yet, or they haven't posted. Explore the main feed!</p>
+               <p className="text-center text-muted-foreground py-10">
+                {activeHashtagFilter ? `No posts found for #${activeHashtagFilter} from artists you follow.` : "You're not following any artists yet, or they haven't posted. Explore the main feed!"}
+                </p>
             )}
           </TabsContent>
 
@@ -753,6 +816,3 @@ export default function SwayFeedPage() {
     </main>
   );
 }
-    
-
-    

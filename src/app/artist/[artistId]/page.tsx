@@ -23,15 +23,14 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
-import { SearchArtists } from "@/components/SearchArtists"; // Import the search component
-
+import { SearchArtists } from "@/components/SearchArtists";
+import { ThemeToggle } from "@/components/ThemeToggle"; // Added ThemeToggle import
 
 const CURRENT_USER_KEY = "sway-currentUser";
 const ALL_USERS_KEY = "sway-users";
 const ARTIST_PROFILE_BASE_KEY = "sway-artistProfile";
 const ARTIST_POSTS_BASE_KEY = "sway-artistPosts";
 
-// Helper to get platform icons
 const getPlatformIcon = (platformName: string): ReactNode => {
   const name = platformName.toLowerCase();
   if (name.includes("spotify")) return <SpotifyIcon className="w-6 h-6" />;
@@ -234,7 +233,7 @@ export default function ArtistProfilePage() {
       )
     );
 
-    handleCommentInputChange(postId, ""); // Clear input
+    handleCommentInputChange(postId, ""); 
 
     const pointsForCommenting = 5;
     const updatedAllUsers = allUsers.map(u =>
@@ -321,13 +320,18 @@ export default function ArtistProfilePage() {
     router.push('/login');
   };
 
+  const handleHashtagClick = (hashtag: string) => {
+    const cleanedHashtag = hashtag.startsWith("#") ? hashtag.substring(1) : hashtag;
+    router.push(`/?hashtag=${cleanedHashtag}`);
+  };
+
   const streamingPlatforms: StreamingPlatformType[] = useMemo(() => {
     if (!artistProfile || !artistProfile.links) return [];
     return artistProfile.links.map(link => ({
       name: link.name,
       url: link.url,
       icon: getPlatformIcon(link.name),
-      points: 10, // Points for clicking a streaming link
+      points: 10, 
     }));
   }, [artistProfile]);
 
@@ -336,7 +340,7 @@ export default function ArtistProfilePage() {
       .filter(u => u.role === 'fan')
       .map(u => u as FanType)
       .sort((a,b) => (b.points || 0) - (a.points || 0))
-      .slice(0,10); // Display top 10 fans
+      .slice(0,10); 
   }, [allUsers]);
 
 
@@ -396,6 +400,7 @@ export default function ArtistProfilePage() {
                         <LogOut className="w-6 h-6 text-muted-foreground hover:text-primary" />
                     </Button>
                 }
+                <ThemeToggle />
                 <Link href={currentUser?.role === 'artist' && currentUser.id === artistId ? "/artist-admin" : "/login"} passHref>
                 <Button variant="ghost" size="icon" aria-label="Account Settings or Admin Panel">
                     <Settings className="w-6 h-6 text-muted-foreground hover:text-primary" />
@@ -461,6 +466,7 @@ export default function ArtistProfilePage() {
                     <LogOut className="w-6 h-6 text-muted-foreground hover:text-primary" />
                 </Button>
             }
+            <ThemeToggle />
             <Link href={settingsLinkPath} passHref>
               <Button variant="ghost" size="icon" aria-label="Account Settings or Admin Panel">
                 <Settings className="w-6 h-6 text-muted-foreground hover:text-primary" />
@@ -469,7 +475,6 @@ export default function ArtistProfilePage() {
           </div>
         </header>
 
-        {/* Artist Info Section - Linktree Style */}
         <section className="flex flex-col items-center text-center w-full">
           <Avatar className="w-32 h-32 md:w-40 md:h-40 border-4 border-primary shadow-xl mb-4">
             <AvatarImage src={artistProfile.profilePictureDataUrl} alt={artistProfile.name} data-ai-hint="artist profile picture"/>
@@ -523,7 +528,6 @@ export default function ArtistProfilePage() {
 
         <Separator className="my-6"/>
 
-        {/* Music Links Section */}
         {streamingPlatforms.length > 0 && (
           <section className="w-full space-y-3 mb-6">
             <h2 className="text-xl font-semibold text-center text-primary mb-3">Stream My Music</h2>
@@ -531,7 +535,6 @@ export default function ArtistProfilePage() {
           </section>
         )}
         
-        {/* Third-Party Payment Links Section */}
         {artistProfile.thirdPartyPaymentLinks && artistProfile.thirdPartyPaymentLinks.length > 0 && (
           <section className="w-full space-y-3 mb-6">
             <h2 className="text-xl font-semibold text-center text-primary mb-3">Support Directly</h2>
@@ -549,7 +552,6 @@ export default function ArtistProfilePage() {
           </section>
         )}
 
-        {/* Top Supporters Section */}
         {leaderboardFans.length > 0 && (
           <section className="w-full mb-6">
             <h2 className="text-xl font-semibold text-center text-primary mb-3">Top Supporters</h2>
@@ -559,7 +561,6 @@ export default function ArtistProfilePage() {
         
         <Separator className="my-6"/>
 
-        {/* Latest Posts Section */}
         <section className="w-full">
           <h2 className="text-2xl font-bold tracking-tight text-center text-primary mb-6">
             Latest Posts by {artistProfile.name}
@@ -651,7 +652,14 @@ export default function ArtistProfilePage() {
                         <div className="flex flex-wrap gap-2 items-center">
                           <Tag className="w-4 h-4 text-muted-foreground" />
                           {post.hashtags.map(tag => (
-                            <Badge key={tag} variant="outline" className="text-xs">{tag}</Badge>
+                            <Badge 
+                                key={tag} 
+                                variant="outline" 
+                                className="text-xs cursor-pointer hover:bg-accent/50"
+                                onClick={() => handleHashtagClick(tag)}
+                            >
+                                {tag}
+                            </Badge>
                           ))}
                         </div>
                       )}
@@ -672,7 +680,6 @@ export default function ArtistProfilePage() {
                           </Button>
                        </div>
                    </div>
-                    {/* Comments Section */}
                     <div className="w-full space-y-3 mt-2">
                       {(post.comments || []).sort((a,b) => a.timestamp - b.timestamp).map(comment => (
                         <div key={comment.id} className="text-sm p-2 rounded-md bg-muted/30">
@@ -686,7 +693,6 @@ export default function ArtistProfilePage() {
                       {(post.comments || []).length === 0 && <p className="text-xs text-muted-foreground">No comments yet.</p>}
                     </div>
 
-                    {/* Comment Input */}
                     {fanUser && (
                       <div className="w-full flex items-center space-x-2 mt-3 pt-3 border-t border-border">
                         <Avatar className="w-8 h-8">
