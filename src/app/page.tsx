@@ -5,7 +5,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Settings, Heart, MessageCircle, UserCircle, List, BarChart3, Users, Home, PlusSquare, Tag, Layers, Newspaper, Filter, ChevronsDown, Send, Check } from "lucide-react";
+import { Settings, Heart, MessageCircle, UserCircle, List, BarChart3, Users, Home, PlusSquare, Tag, Layers, Newspaper, Filter, ChevronsDown, Send, Check, Share2 } from "lucide-react";
 import { formatDistanceToNow } from 'date-fns';
 
 import { SwayLogo } from "@/components/icons/SwayLogo";
@@ -29,7 +29,7 @@ import {
 
 const CURRENT_USER_KEY = "sway-currentUser";
 const ALL_USERS_KEY = "sway-users";
-const ARTIST_PROFILE_BASE_KEY = "sway-artistProfile"; 
+const ARTIST_PROFILE_BASE_KEY = "sway-artistProfile";
 
 const MOCK_BASE_TIMESTAMP = new Date('2024-07-30T10:00:00Z').getTime();
 const NEWS_ITEMS_PER_PAGE = 5;
@@ -42,7 +42,7 @@ const initialMockPosts: Post[] = [
     artistProfilePictureUrl: 'https://placehold.co/100x100.png',
     message: 'Excited to announce our new tour dates! Coming to a city near you. Check our website for details. 🎶🎸 #NewTour #LiveMusic',
     photoDataUrl: 'https://placehold.co/600x400.png',
-    timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 30, 
+    timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 30,
     likes: ['fan1', 'fan2', 'fan3'],
     comments: [
       { id: 'comment1', postId: 'mockpost1', fanId: 'fan1', fanName: 'MusicLover101', text: 'Can\'t wait! 🎉', timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 10 }
@@ -65,7 +65,7 @@ const initialMockPosts: Post[] = [
     artistProfilePictureUrl: 'https://placehold.co/100x100.png',
     message: 'Studio vibes today! Working on some new tracks. What kind of sounds are you hoping to hear on the next album? 🤔🎧',
     photoDataUrl: 'https://placehold.co/600x400.png',
-    timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 3, 
+    timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 3,
     likes: ['fan4', 'fan5'],
     comments: [],
     hashtags: ["#StudioLife", "#NewMusic", "#Synthwave"],
@@ -78,7 +78,7 @@ const initialMockPosts: Post[] = [
     artistProfilePictureUrl: 'https://placehold.co/100x100.png',
     message: 'Just released a new acoustic cover on YouTube! Link in bio. Let me know what you think! ❤️',
     photoDataUrl: 'https://placehold.co/600x400.png',
-    timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 24, 
+    timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 24,
     likes: ['fan1', 'fan6', 'fan7', 'fan8'],
     comments: [
       { id: 'comment2', postId: 'mockpost3', fanId: 'fan6', fanName: 'GuitarFan', text: 'Beautiful cover!', timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 5 },
@@ -103,7 +103,7 @@ const initialMockPosts: Post[] = [
     artistProfilePictureUrl: 'https://placehold.co/100x100.png',
     message: 'Throwback to our first ever gig! Look how young we were. Time flies! 😅 #TBT #BandMemories',
     photoDataUrl: 'https://placehold.co/600x400.png',
-    timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 24 * 3, 
+    timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 24 * 3,
     likes: ['fan2', 'fan9'],
     comments: [],
     hashtags: ["#TBT", "#BandMemories"],
@@ -137,9 +137,9 @@ const PostTimestampDisplay = ({ timestamp }: { timestamp: number }) => {
 
   useEffect(() => {
     setTimeAgo(formatDistanceToNow(new Date(timestamp), { addSuffix: true }));
-  }, [timestamp]); 
+  }, [timestamp]);
 
-  if (!timeAgo) return null; 
+  if (!timeAgo) return null;
 
   return <p className="text-xs text-muted-foreground">{timeAgo}</p>;
 };
@@ -152,14 +152,14 @@ export default function SwayFeedPage() {
   const [allUsers, setAllUsers] = useLocalStorage<AppUser[]>(ALL_USERS_KEY, []);
   const [isMounted, setIsMounted] = useState(false);
   const [activeTab, setActiveTab] = useState("feed");
-  
+
   const [allPosts, setAllPosts] = useState<Post[]>(initialMockPosts);
   const [commentInputs, setCommentInputs] = useState<{[postId: string]: string}>({});
 
   const [newsVisibleCount, setNewsVisibleCount] = useState(NEWS_ITEMS_PER_PAGE);
   const [selectedNewsCategory, setSelectedNewsCategory] = useState<NewsCategory | "All">("All");
 
-  const loggedInArtistProfileForAvatarKey = useMemo(() => 
+  const loggedInArtistProfileForAvatarKey = useMemo(() =>
     currentUser && currentUser.role === 'artist' ? `${ARTIST_PROFILE_BASE_KEY}-${currentUser.id}` : 'sway-dummy-profile-key-mainfeedpage',
   [currentUser]);
   const [loggedInArtistProfileForAvatar, setLoggedInArtistProfileForAvatar] = useLocalStorage<ArtistProfile | null>(loggedInArtistProfileForAvatarKey, null);
@@ -181,17 +181,17 @@ export default function SwayFeedPage() {
     }
     return null;
   }, [currentUser]);
-  
+
   const settingsLinkPath = useMemo(() => currentUser?.role === 'artist' ? "/artist-admin" : "/login", [currentUser]);
   const loggedInUserProfileLink = useMemo(() => currentUser?.role === 'artist' ? `/artist/${currentUser.id}` : '/', [currentUser]);
-  
+
   const sortedAllPosts = useMemo(() => {
       return [...allPosts].sort((a,b) => b.timestamp - a.timestamp)
-    }, 
-  [allPosts]); 
-  
+    },
+  [allPosts]);
+
   const followedPosts = useMemo(() => {
-    if (fanUser) { 
+    if (fanUser) {
       return sortedAllPosts.filter(post => MOCK_FOLLOWED_ARTIST_IDS.includes(post.artistId));
     }
     return [];
@@ -247,20 +247,20 @@ export default function SwayFeedPage() {
       timestamp: Date.now(),
     };
 
-    setAllPosts(prevPosts => 
-      prevPosts.map(p => 
+    setAllPosts(prevPosts =>
+      prevPosts.map(p =>
         p.id === postId ? { ...p, comments: [...(p.comments || []), newComment] } : p
       )
     );
-    
-    handleCommentInputChange(postId, ""); 
+
+    handleCommentInputChange(postId, "");
 
     const pointsForCommenting = 5;
-    const updatedAllUsers = allUsers.map(u => 
+    const updatedAllUsers = allUsers.map(u =>
       u.id === fanUser.id && u.role === 'fan' ? { ...u, points: ((u as FanType).points || 0) + pointsForCommenting } : u
     );
     setAllUsers(updatedAllUsers);
-    
+
     if (currentUser && currentUser.id === fanUser.id && currentUser.role === 'fan') {
       setCurrentUser(prev => prev ? ({...prev, points: (((prev as FanType).points || 0) + pointsForCommenting) }) as AppUser : null);
     }
@@ -274,7 +274,7 @@ export default function SwayFeedPage() {
       return;
     }
 
-    setAllPosts(prevPosts => 
+    setAllPosts(prevPosts =>
       prevPosts.map(p => {
         if (p.id === postId && p.poll) {
           const hasVoted = p.poll.options.some(opt => opt.votes.includes(fanUser.id));
@@ -283,18 +283,18 @@ export default function SwayFeedPage() {
             return p;
           }
 
-          const updatedOptions = p.poll.options.map(opt => 
-            opt.id === optionId 
+          const updatedOptions = p.poll.options.map(opt =>
+            opt.id === optionId
               ? { ...opt, votes: [...opt.votes, fanUser.id] }
               : opt
           );
-          
+
           const pointsForVoting = 3;
-          const updatedAllUsers = allUsers.map(u => 
+          const updatedAllUsers = allUsers.map(u =>
             u.id === fanUser.id && u.role === 'fan' ? { ...u, points: ((u as FanType).points || 0) + pointsForVoting } : u
           );
           setAllUsers(updatedAllUsers);
-          
+
           if (currentUser && currentUser.id === fanUser.id && currentUser.role === 'fan') {
             setCurrentUser(prev => prev ? ({...prev, points: (((prev as FanType).points || 0) + pointsForVoting) }) as AppUser : null);
           }
@@ -307,6 +307,35 @@ export default function SwayFeedPage() {
     );
   };
 
+  const handleShare = async (post: Post) => {
+    const shareTitle = `Post by ${post.artistName} on Sway`;
+    const shareText = post.message;
+    const shareUrl = `${window.origin}/artist/${post.artistId}#post-${post.id}`;
+
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: shareTitle,
+          text: shareText,
+          url: shareUrl,
+        });
+        toast({ title: "Content shared!" });
+      } catch (error) {
+        // User cancelled share or error occurred
+        if ((error as Error).name !== 'AbortError') {
+          toast({ title: "Error sharing", description: (error as Error).message, variant: "destructive" });
+        }
+      }
+    } else {
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        toast({ title: "Link copied to clipboard!", description: "Native sharing not available." });
+      } catch (err) {
+        toast({ title: "Failed to copy link", variant: "destructive" });
+      }
+    }
+  };
+
 
   if (!isMounted || !currentUser) {
     return (
@@ -316,18 +345,18 @@ export default function SwayFeedPage() {
             <SwayLogo />
           </div>
           <p className="text-center text-xl mt-4">Loading Sway...</p>
-          <div className="animate-pulse bg-card p-6 rounded-lg h-60 w-full mt-8"></div> 
+          <div className="animate-pulse bg-card p-6 rounded-lg h-60 w-full mt-8"></div>
         </div>
       </div>
     );
   }
-  
+
   const renderPostCard = (post: Post) => {
     const fanHasVotedInPoll = fanUser && post.poll ? post.poll.options.some(opt => opt.votes.includes(fanUser.id)) : false;
     const totalPollVotes = post.poll ? post.poll.options.reduce((sum, opt) => sum + opt.votes.length, 0) : 0;
 
     return (
-      <Card key={post.id} className="w-full shadow-lg overflow-hidden">
+      <Card key={post.id} className="w-full shadow-lg overflow-hidden" id={`post-${post.id}`}>
         <CardHeader>
           <div className="flex items-center space-x-3">
             <Avatar className="w-10 h-10 border">
@@ -348,11 +377,11 @@ export default function SwayFeedPage() {
           <p className="text-foreground whitespace-pre-wrap mb-3">{post.message}</p>
           {post.photoDataUrl && (
             <div className="my-3 rounded-lg overflow-hidden border aspect-video relative">
-              <Image 
-                src={post.photoDataUrl} 
-                alt={`Post image by ${post.artistName}`} 
-                fill 
-                className="object-cover" 
+              <Image
+                src={post.photoDataUrl}
+                alt={`Post image by ${post.artistName}`}
+                fill
+                className="object-cover"
                 data-ai-hint="post image social"
                 sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 600px"
               />
@@ -370,8 +399,8 @@ export default function SwayFeedPage() {
                   return (
                     <div key={option.id}>
                       {!fanHasVotedInPoll && fanUser ? (
-                        <Button 
-                          variant="outline" 
+                        <Button
+                          variant="outline"
                           className="w-full justify-start text-left h-auto py-2"
                           onClick={() => handlePollVote(post.id, option.id)}
                         >
@@ -420,12 +449,15 @@ export default function SwayFeedPage() {
         </CardContent>
         <CardFooter className="pt-0 flex flex-col items-start text-muted-foreground">
             <div className="flex justify-between items-center w-full mb-3">
-              <div className="flex items-center space-x-4">
+              <div className="flex items-center space-x-1 sm:space-x-2">
                 <Button variant="ghost" size="sm" className="flex items-center space-x-1 group hover:text-red-500">
                     <Heart className="w-5 h-5 group-hover:fill-red-500" /> <span>{post.likes.length}</span>
                 </Button>
                 <Button variant="ghost" size="sm" className="flex items-center space-x-1 group hover:text-blue-500">
                     <MessageCircle className="w-5 h-5 group-hover:fill-blue-500" /> <span>{(post.comments || []).length}</span>
+                </Button>
+                <Button variant="ghost" size="sm" onClick={() => handleShare(post)} className="flex items-center space-x-1 group hover:text-green-500">
+                    <Share2 className="w-5 h-5" /> <span>Share</span>
                 </Button>
               </div>
             </div>
@@ -443,7 +475,7 @@ export default function SwayFeedPage() {
               ))}
               {(post.comments || []).length === 0 && <p className="text-xs text-muted-foreground">No comments yet.</p>}
             </div>
-            
+
             {/* Comment Input */}
             {fanUser && (
               <div className="w-full flex items-center space-x-2 mt-3 pt-3 border-t border-border">
@@ -453,8 +485,8 @@ export default function SwayFeedPage() {
                       {fanUser.username?.substring(0,1).toUpperCase() || <UserCircle size={14}/>}
                   </AvatarFallback>
                 </Avatar>
-                <Input 
-                  placeholder="Add a comment..." 
+                <Input
+                  placeholder="Add a comment..."
                   value={commentInputs[post.id] || ""}
                   onChange={(e) => handleCommentInputChange(post.id, e.target.value)}
                   className="flex-grow h-9 text-sm"
@@ -509,7 +541,7 @@ export default function SwayFeedPage() {
                 <SwayLogo />
             </Link>
           </div>
-          
+
           <div className="flex items-center space-x-2">
             <Link href="/" passHref>
                 <Button variant="ghost" size="icon" aria-label="Home">
@@ -526,8 +558,8 @@ export default function SwayFeedPage() {
             <Link href={loggedInUserProfileLink} passHref>
               <Button variant="ghost" size="icon" aria-label="My Profile">
                 <Avatar className="w-8 h-8 border border-primary/50">
-                  <AvatarImage 
-                    src={currentUser.role === 'artist' ? loggedInArtistProfileForAvatar?.profilePictureDataUrl : undefined} 
+                  <AvatarImage
+                    src={currentUser.role === 'artist' ? loggedInArtistProfileForAvatar?.profilePictureDataUrl : undefined}
                     alt={currentUser.username}
                     data-ai-hint="user profile"
                   />
@@ -571,7 +603,7 @@ export default function SwayFeedPage() {
               <BarChart3 className="mr-1 md:mr-2 h-4 w-4 md:h-auto md:w-auto" /> Chart
             </TabsTrigger>
           </TabsList>
-          
+
           <TabsContent value="feed" className="space-y-6">
             <h1 className="text-3xl font-bold tracking-tight text-center text-primary">
               Artist Updates
@@ -642,7 +674,7 @@ export default function SwayFeedPage() {
             </Card>
           </TabsContent>
         </Tabs>
-        
+
         <footer className="text-center py-8 text-muted-foreground">
           <p>&copy; {new Date().getFullYear()} Sway. Connect with artists.</p>
         </footer>

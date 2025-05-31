@@ -5,7 +5,7 @@ import React, { useState, useEffect, useMemo, ReactNode } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter, useParams } from "next/navigation";
-import { Settings, Heart, MessageCircle, UserCircle, ExternalLink, Music, Home, PlusSquare, Tag, Layers, DollarSign, CreditCard, CheckCircle, Send, Check } from "lucide-react";
+import { Settings, Heart, MessageCircle, UserCircle, ExternalLink, Music, Home, PlusSquare, Tag, Layers, DollarSign, CreditCard, CheckCircle, Send, Check, Share2 } from "lucide-react";
 import { formatDistanceToNow } from 'date-fns';
 
 import { SwayLogo } from "@/components/icons/SwayLogo";
@@ -17,7 +17,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ArtistInfo } from "@/components/fanlink/ArtistInfo";
 import { StreamingLinks } from "@/components/fanlink/StreamingLinks";
 import { Leaderboard } from "@/components/fanlink/Leaderboard";
-import { SpotifyIcon } from '@/components/icons/SpotifyIcon'; 
+import { SpotifyIcon } from '@/components/icons/SpotifyIcon';
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -33,7 +33,7 @@ const ARTIST_POSTS_BASE_KEY = "sway-artistPosts";
 const getPlatformIcon = (platformName: string): ReactNode => {
   const name = platformName.toLowerCase();
   if (name.includes("spotify")) return <SpotifyIcon className="w-6 h-6" />;
-  if (name.includes("apple") || name.includes("itunes")) return <Music className="w-6 h-6" />; 
+  if (name.includes("apple") || name.includes("itunes")) return <Music className="w-6 h-6" />;
   if (name.includes("youtube")) return <svg viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6"><path d="M10,15L15.19,12L10,9V15M21.56,7.17C21.69,7.64 21.78,8.27 21.84,9.07C21.91,9.87 21.94,10.56 21.94,11.16L22,12C22,14.19 21.84,15.8 21.56,16.83C21.31,17.73 20.73,18.31 19.83,18.56C19.36,18.69 18.73,18.78 17.93,18.84C17.13,18.91 16.44,18.94 15.84,18.94L12,19C7.81,19 6.2,18.84 5.17,18.56C4.27,18.31 3.69,17.73 3.44,16.83C3.31,16.36 3.22,15.73 3.16,14.93C3.09,14.13 3.06,13.44 3.06,12.84L3,12C3,9.81 3.16,8.2 3.44,7.17C3.69,6.27 4.27,5.69 5.17,5.44C5.64,5.31 6.27,5.22 7.07,5.16C7.87,5.09 8.56,5.06 9.16,5.06L12,5C16.19,5 17.8,5.16 18.83,5.44C19.73,5.69 20.31,6.27 20.56,7.17Z"></path></svg>;
   return <ExternalLink className="w-6 h-6" />;
 };
@@ -45,7 +45,7 @@ const PostTimestampDisplay = ({ timestamp }: { timestamp: number }) => {
     setTimeAgo(formatDistanceToNow(new Date(timestamp), { addSuffix: true }));
   }, [timestamp]);
 
-  if (!timeAgo) return null; 
+  if (!timeAgo) return null;
 
   return <p className="text-xs text-muted-foreground">{timeAgo}</p>;
 };
@@ -59,11 +59,11 @@ export default function ArtistProfilePage() {
 
   const [currentUser, setCurrentUser] = useLocalStorage<AppUser | null>(CURRENT_USER_KEY, null);
   const [allUsers, setAllUsers] = useLocalStorage<AppUser[]>(ALL_USERS_KEY, []);
-  
+
   const artistProfileKey = useMemo(() => artistId ? `${ARTIST_PROFILE_BASE_KEY}-${artistId}` : null, [artistId]);
   const artistPostsKey = useMemo(() => artistId ? `${ARTIST_POSTS_BASE_KEY}-${artistId}` : null, [artistId]);
-  
-  const loggedInArtistProfileForAvatarKey = useMemo(() => 
+
+  const loggedInArtistProfileForAvatarKey = useMemo(() =>
     currentUser && currentUser.role === 'artist' ? `${ARTIST_PROFILE_BASE_KEY}-${currentUser.id}` : 'sway-dummy-profile-key-artistpage',
   [currentUser]);
   const [loggedInArtistProfileForAvatar, setLoggedInArtistProfileForAvatar] = useLocalStorage<ArtistProfile | null>(loggedInArtistProfileForAvatarKey, null);
@@ -122,24 +122,24 @@ export default function ArtistProfilePage() {
       toast({ title: "Unfollowed", description: `You are no longer following ${artistProfile.name}.` });
     } else {
       updatedFollowers.push(fanId);
-      fanPointsUpdate = 15; 
+      fanPointsUpdate = 15;
       toast({ title: "Followed!", description: `You are now following ${artistProfile.name}. You earned ${fanPointsUpdate} points!` });
     }
-    
+
     setArtistProfile({ ...artistProfile, followers: updatedFollowers });
 
     if (fanPointsUpdate > 0) {
-      const updatedAllUsers = allUsers.map(u => 
+      const updatedAllUsers = allUsers.map(u =>
         u.id === fanId && u.role === 'fan' ? { ...u, points: ((u as FanType).points || 0) + fanPointsUpdate } : u
       );
       setAllUsers(updatedAllUsers);
-      
+
       if (currentUser && currentUser.id === fanId && currentUser.role === 'fan') {
         setCurrentUser(prev => prev ? ({...prev, points: (((prev as FanType).points || 0) + fanPointsUpdate) }) as AppUser : null);
       }
     }
   };
-  
+
   const handleSubscribe = () => {
     if (!fanUser) {
       toast({ title: "Login Required", description: "Please login as a fan to subscribe.", variant: "destructive" });
@@ -162,23 +162,23 @@ export default function ArtistProfilePage() {
     const updatedFanSubscriptions = [...(fanUser.subscriptions || []), newSubscription];
     const pointsForSubscribing = 50;
 
-    const updatedAllUsers = allUsers.map(u => 
-      u.id === fanId && u.role === 'fan' ? { 
-        ...u, 
+    const updatedAllUsers = allUsers.map(u =>
+      u.id === fanId && u.role === 'fan' ? {
+        ...u,
         subscriptions: updatedFanSubscriptions,
-        points: ((u as FanType).points || 0) + pointsForSubscribing 
+        points: ((u as FanType).points || 0) + pointsForSubscribing
       } : u
     );
     setAllUsers(updatedAllUsers);
-    
+
     if (currentUser && currentUser.id === fanId && currentUser.role === 'fan') {
-      setCurrentUser(prev => prev ? ({ 
-        ...prev, 
+      setCurrentUser(prev => prev ? ({
+        ...prev,
         subscriptions: updatedFanSubscriptions,
         points: (((prev as FanType).points || 0) + pointsForSubscribing)
       }) as AppUser : null);
     }
-    
+
     toast({ title: "Subscribed! (Mock Payment)", description: `You've subscribed to ${artistProfile.name}. You earned ${pointsForSubscribing} points!`});
   };
 
@@ -191,8 +191,8 @@ export default function ArtistProfilePage() {
       title: "Points Rewarded!",
       description: `You earned ${points} points for visiting ${platformName}.`,
     });
-    
-    const updatedAllUsers = allUsers.map(u => 
+
+    const updatedAllUsers = allUsers.map(u =>
         u.id === fanUser.id && u.role === 'fan' ? { ...u, points: ((u as FanType).points || 0) + points } : u
     );
     setAllUsers(updatedAllUsers);
@@ -226,20 +226,20 @@ export default function ArtistProfilePage() {
       timestamp: Date.now(),
     };
 
-    setArtistPosts(prevPosts => 
-      prevPosts.map(p => 
+    setArtistPosts(prevPosts =>
+      prevPosts.map(p =>
         p.id === postId ? { ...p, comments: [...(p.comments || []), newComment] } : p
       )
     );
-    
+
     handleCommentInputChange(postId, ""); // Clear input
 
     const pointsForCommenting = 5;
-    const updatedAllUsers = allUsers.map(u => 
+    const updatedAllUsers = allUsers.map(u =>
       u.id === fanUser.id && u.role === 'fan' ? { ...u, points: ((u as FanType).points || 0) + pointsForCommenting } : u
     );
     setAllUsers(updatedAllUsers);
-    
+
     if (currentUser && currentUser.id === fanUser.id && currentUser.role === 'fan') {
       setCurrentUser(prev => prev ? ({...prev, points: (((prev as FanType).points || 0) + pointsForCommenting) }) as AppUser : null);
     }
@@ -253,7 +253,7 @@ export default function ArtistProfilePage() {
       return;
     }
 
-    setArtistPosts(prevPosts => 
+    setArtistPosts(prevPosts =>
       prevPosts.map(p => {
         if (p.id === postId && p.poll) {
           const hasVoted = p.poll.options.some(opt => opt.votes.includes(fanUser.id));
@@ -262,18 +262,18 @@ export default function ArtistProfilePage() {
             return p;
           }
 
-          const updatedOptions = p.poll.options.map(opt => 
-            opt.id === optionId 
+          const updatedOptions = p.poll.options.map(opt =>
+            opt.id === optionId
               ? { ...opt, votes: [...opt.votes, fanUser.id] }
               : opt
           );
-          
+
           const pointsForVoting = 3;
-          const updatedAllUsers = allUsers.map(u => 
+          const updatedAllUsers = allUsers.map(u =>
             u.id === fanUser.id && u.role === 'fan' ? { ...u, points: ((u as FanType).points || 0) + pointsForVoting } : u
           );
           setAllUsers(updatedAllUsers);
-          
+
           if (currentUser && currentUser.id === fanUser.id && currentUser.role === 'fan') {
             setCurrentUser(prev => prev ? ({...prev, points: (((prev as FanType).points || 0) + pointsForVoting) }) as AppUser : null);
           }
@@ -285,27 +285,56 @@ export default function ArtistProfilePage() {
       })
     );
   };
-  
+
+  const handleShare = async (post: Post) => {
+    const shareTitle = `Post by ${post.artistName} on Sway`;
+    const shareText = post.message;
+    const shareUrl = `${window.origin}/artist/${post.artistId}#post-${post.id}`;
+
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: shareTitle,
+          text: shareText,
+          url: shareUrl,
+        });
+        toast({ title: "Content shared!" });
+      } catch (error) {
+        // User cancelled share or error occurred
+         if ((error as Error).name !== 'AbortError') {
+          toast({ title: "Error sharing", description: (error as Error).message, variant: "destructive" });
+        }
+      }
+    } else {
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        toast({ title: "Link copied to clipboard!", description: "Native sharing not available." });
+      } catch (err) {
+        toast({ title: "Failed to copy link", variant: "destructive" });
+      }
+    }
+  };
+
   const streamingPlatforms: StreamingPlatformType[] = useMemo(() => {
     if (!artistProfile || !artistProfile.links) return [];
     return artistProfile.links.map(link => ({
       name: link.name,
       url: link.url,
       icon: getPlatformIcon(link.name),
-      points: 10, 
+      points: 10,
     }));
   }, [artistProfile]);
 
   const leaderboardFans = useMemo(() => {
     return allUsers
       .filter(u => u.role === 'fan')
-      .map(u => u as FanType) 
+      .map(u => u as FanType)
       .sort((a,b) => (b.points || 0) - (a.points || 0))
       .slice(0,10);
   }, [allUsers]);
 
 
-  if (!isMounted || !currentUser) { 
+  if (!isMounted || !currentUser) {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen p-4 bg-background text-foreground">
         <SwayLogo />
@@ -341,8 +370,8 @@ export default function ArtistProfilePage() {
                     <Link href={currentUser.role === 'artist' ? `/artist/${currentUser.id}` : '/'} passHref>
                         <Button variant="ghost" size="icon" aria-label="My Profile">
                             <Avatar className="w-8 h-8 border border-primary/50">
-                            <AvatarImage 
-                                src={currentUser.role === 'artist' ? loggedInArtistProfileForAvatar?.profilePictureDataUrl : undefined} 
+                            <AvatarImage
+                                src={currentUser.role === 'artist' ? loggedInArtistProfileForAvatar?.profilePictureDataUrl : undefined}
                                 alt={currentUser.username}
                                 data-ai-hint="user profile"
                             />
@@ -370,7 +399,7 @@ export default function ArtistProfilePage() {
       </main>
     );
   }
-  
+
   const settingsLinkPath = (currentUser?.role === 'artist' && currentUser.id === artistId) ? "/artist-admin" : "/login";
   const loggedInUserProfileLink = currentUser.role === 'artist' ? `/artist/${currentUser.id}` : '/';
 
@@ -399,8 +428,8 @@ export default function ArtistProfilePage() {
              <Link href={loggedInUserProfileLink} passHref>
               <Button variant="ghost" size="icon" aria-label="My Profile">
                 <Avatar className="w-8 h-8 border border-primary/50">
-                  <AvatarImage 
-                    src={currentUser.role === 'artist' ? loggedInArtistProfileForAvatar?.profilePictureDataUrl : undefined} 
+                  <AvatarImage
+                    src={currentUser.role === 'artist' ? loggedInArtistProfileForAvatar?.profilePictureDataUrl : undefined}
                     alt={currentUser.username}
                     data-ai-hint="user profile"
                   />
@@ -440,8 +469,8 @@ export default function ArtistProfilePage() {
             </CardHeader>
             <CardContent>
               <p className="text-foreground/90 mb-4">{artistProfile.subscriptionTier.description}</p>
-              <Button 
-                onClick={handleSubscribe} 
+              <Button
+                onClick={handleSubscribe}
                 className="w-full"
                 disabled={!fanUser || isSubscribed}
               >
@@ -457,7 +486,7 @@ export default function ArtistProfilePage() {
             </CardContent>
           </Card>
         )}
-        
+
         {artistProfile.thirdPartyPaymentLinks && artistProfile.thirdPartyPaymentLinks.length > 0 && (
           <Card className="w-full shadow-lg">
             <CardHeader>
@@ -499,7 +528,7 @@ export default function ArtistProfilePage() {
           const totalPollVotes = post.poll ? post.poll.options.reduce((sum, opt) => sum + opt.votes.length, 0) : 0;
 
           return (
-            <Card key={post.id} className="w-full shadow-lg overflow-hidden">
+            <Card key={post.id} className="w-full shadow-lg overflow-hidden" id={`post-${post.id}`}>
               <CardHeader>
                 <div className="flex items-center space-x-3">
                   <Avatar className="w-10 h-10 border">
@@ -518,11 +547,11 @@ export default function ArtistProfilePage() {
                 <p className="text-foreground whitespace-pre-wrap mb-3">{post.message}</p>
                 {post.photoDataUrl && (
                   <div className="my-3 rounded-lg overflow-hidden border aspect-video relative">
-                    <Image 
-                      src={post.photoDataUrl} 
-                      alt={`Post image by ${post.artistName}`} 
-                      fill 
-                      className="object-cover" 
+                    <Image
+                      src={post.photoDataUrl}
+                      alt={`Post image by ${post.artistName}`}
+                      fill
+                      className="object-cover"
                       data-ai-hint="post image content social"
                       sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 600px"
                     />
@@ -540,8 +569,8 @@ export default function ArtistProfilePage() {
                         return (
                           <div key={option.id}>
                             {!fanHasVotedInPoll && fanUser ? (
-                              <Button 
-                                variant="outline" 
+                              <Button
+                                variant="outline"
                                 className="w-full justify-start text-left h-auto py-2"
                                 onClick={() => handlePollVote(post.id, option.id)}
                               >
@@ -590,12 +619,15 @@ export default function ArtistProfilePage() {
               </CardContent>
               <CardFooter className="pt-0 flex flex-col items-start text-muted-foreground">
                  <div className="flex justify-between items-center w-full mb-3">
-                    <div className="flex items-center space-x-4">
+                    <div className="flex items-center space-x-1 sm:space-x-2">
                         <Button variant="ghost" size="sm" className="flex items-center space-x-1 group hover:text-red-500">
                             <Heart className="w-5 h-5 group-hover:fill-red-500" /> <span>{post.likes.length}</span>
                         </Button>
                         <Button variant="ghost" size="sm" className="flex items-center space-x-1 group hover:text-blue-500">
                             <MessageCircle className="w-5 h-5 group-hover:fill-blue-500" /> <span>{(post.comments || []).length}</span>
+                        </Button>
+                        <Button variant="ghost" size="sm" onClick={() => handleShare(post)} className="flex items-center space-x-1 group hover:text-green-500">
+                           <Share2 className="w-5 h-5" /> <span>Share</span>
                         </Button>
                      </div>
                  </div>
@@ -612,7 +644,7 @@ export default function ArtistProfilePage() {
                     ))}
                     {(post.comments || []).length === 0 && <p className="text-xs text-muted-foreground">No comments yet.</p>}
                   </div>
-                  
+
                   {/* Comment Input */}
                   {fanUser && (
                     <div className="w-full flex items-center space-x-2 mt-3 pt-3 border-t border-border">
@@ -622,8 +654,8 @@ export default function ArtistProfilePage() {
                             {fanUser.username?.substring(0,1).toUpperCase() || <UserCircle size={14}/>}
                         </AvatarFallback>
                       </Avatar>
-                      <Input 
-                        placeholder="Add a comment..." 
+                      <Input
+                        placeholder="Add a comment..."
                         value={commentInputs[post.id] || ""}
                         onChange={(e) => handleCommentInputChange(post.id, e.target.value)}
                         className="flex-grow h-9 text-sm"
@@ -637,7 +669,7 @@ export default function ArtistProfilePage() {
             </Card>
           );
         })}
-        
+
         {artistPosts.length === 0 && (
           <p className="text-center text-muted-foreground py-10">This artist hasn't posted yet.</p>
         )}
