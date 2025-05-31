@@ -11,7 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import useLocalStorage from '@/hooks/use-local-storage';
 import { SwayLogo } from '@/components/icons/SwayLogo';
-import { User, UserCog, LogIn, UserPlusIcon, Mail, Lock } from 'lucide-react';
+import { User, UserCog, LogIn, UserPlusIcon, Mail, Lock, VenetianMask } from 'lucide-react';
 import type { AppUser, Fan, Artist, ArtistProfile } from '@/lib/types';
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -37,8 +37,7 @@ function LoginPageInternal() {
   const [users, setUsers] = useLocalStorage<AppUser[]>(USERS_KEY, []);
   const [currentUser, setCurrentUser] = useLocalStorage<AppUser | null>(CURRENT_USER_KEY, null);
 
-  const [loginUsername, setLoginUsername] = useState("");
-  const [loginEmail, setLoginEmail] = useState("");
+  const [loginIdentifier, setLoginIdentifier] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
 
   const [signupUsername, setSignupUsername] = useState("");
@@ -98,13 +97,13 @@ function LoginPageInternal() {
 
 
   const handleLogin = (role: 'fan' | 'artist') => {
-    if (!loginUsername.trim() || !loginEmail.trim() || !loginPassword.trim()) {
-      toast({ title: "Missing Fields", description: "Please enter username, email, and password.", variant: "destructive" });
+    if (!loginIdentifier.trim() || !loginPassword.trim()) {
+      toast({ title: "Missing Fields", description: "Please enter username/email and password.", variant: "destructive" });
       return;
     }
+    const identifier = loginIdentifier.trim();
     const foundUser = users.find(user => 
-      user.username === loginUsername.trim() && 
-      user.email === loginEmail.trim() && 
+      (user.username === identifier || user.email === identifier) && 
       user.role === role
     );
 
@@ -117,7 +116,7 @@ function LoginPageInternal() {
         toast({ title: "Login Failed", description: "Invalid password.", variant: "destructive" });
       }
     } else {
-      toast({ title: "Login Failed", description: "Invalid username, email, or role.", variant: "destructive" });
+      toast({ title: "Login Failed", description: "Invalid username/email, password, or role.", variant: "destructive" });
     }
   };
 
@@ -203,26 +202,14 @@ function LoginPageInternal() {
           <TabsContent value="login">
             <CardContent className="space-y-6 pt-6">
               <div className="space-y-2">
-                <Label htmlFor="loginUsername" className="text-lg flex items-center"><User className="mr-2 opacity-70" />Username</Label>
+                <Label htmlFor="loginIdentifier" className="text-lg flex items-center"><VenetianMask className="mr-2 opacity-70" />Username or Email</Label>
                 <Input 
-                  id="loginUsername" 
-                  placeholder="Enter your username" 
-                  value={loginUsername}
-                  onChange={(e) => setLoginUsername(e.target.value)}
+                  id="loginIdentifier" 
+                  placeholder="Enter username or email" 
+                  value={loginIdentifier}
+                  onChange={(e) => setLoginIdentifier(e.target.value)}
                   className="py-6 text-base"
-                  autoComplete="username"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="loginEmail" className="text-lg flex items-center"><Mail className="mr-2 opacity-70" />Email</Label>
-                <Input 
-                  id="loginEmail" 
-                  type="email"
-                  placeholder="Enter your email" 
-                  value={loginEmail}
-                  onChange={(e) => setLoginEmail(e.target.value)}
-                  className="py-6 text-base"
-                  autoComplete="email"
+                  autoComplete="username email"
                 />
               </div>
               <div className="space-y-2">
@@ -340,15 +327,11 @@ function LoginPageLoadingFallback() {
         </div>
         <CardContent className="space-y-6 pt-6"> {/* Mimicking one tab's content */}
           <div className="space-y-2">
-            <Skeleton className="h-6 w-1/4" /> {/* Label */}
+            <Skeleton className="h-6 w-1/3" /> {/* Label: "Username or Email" */}
             <Skeleton className="h-12 w-full" /> {/* Input */}
           </div>
           <div className="space-y-2">
-            <Skeleton className="h-6 w-1/4" /> {/* Label */}
-            <Skeleton className="h-12 w-full" /> {/* Input */}
-          </div>
-           <div className="space-y-2">
-            <Skeleton className="h-6 w-1/4" /> {/* Label */}
+            <Skeleton className="h-6 w-1/4" /> {/* Label: "Password" */}
             <Skeleton className="h-12 w-full" /> {/* Input */}
           </div>
         </CardContent>
@@ -373,5 +356,6 @@ export default function AccountPage() {
     </Suspense>
   );
 }
+    
 
     
