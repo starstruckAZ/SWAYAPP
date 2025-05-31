@@ -34,10 +34,11 @@ const ARTIST_PROFILE_BASE_KEY = "sway-artistProfile";
 const MOCK_BASE_TIMESTAMP = new Date('2024-07-30T10:00:00Z').getTime();
 const NEWS_ITEMS_PER_PAGE = 5;
 
-// SWAY Official Account Details (for posts)
+// SWAY Official Account Details (for posts and profile seeding)
 const SWAY_ARTIST_ID = "sway_official_artist";
 const SWAY_USERNAME = "SWAY Official";
 const SWAY_PROFILE_PIC_DATA_URI = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDAiIGhlaWdodD0iNTAiIHZpZXdCb3g9IjAgMCAxMDAgNTAiPjxyZWN0IHdpZHRoPSIxMDAiIGhlaWdodD0iNTAiIGZpbGw9IiMyNjIyMjkiIC8+PHRleHQgeD0iNTAiIHk9IjMwIiBmb250LWZhbWlseT0iQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjAiIGZpbGw9IiNGOTczMTYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtd2VpZ2h0PSJib2xkIj5TV0FZPC90ZXh0Pjwvc3ZnPg==";
+const SWAY_BIO = "Welcome to SWAY! Follow us for platform updates, news, and tips on how to make the most of your experience.";
 
 
 const initialMockPosts: Post[] = [
@@ -213,7 +214,28 @@ export default function SwayFeedPage() {
     if (isMounted && !currentUser) {
       router.push('/login');
     }
-  }, [isMounted, currentUser, router]);
+
+    // Seed SWAY Official Profile if it doesn't exist
+    if (isMounted && typeof window !== 'undefined') {
+      const swayProfileKey = `${ARTIST_PROFILE_BASE_KEY}-${SWAY_ARTIST_ID}`;
+      const storedSwayProfile = localStorage.getItem(swayProfileKey);
+      if (!storedSwayProfile) {
+        const swayArtistProfileData: ArtistProfile = {
+          artistId: SWAY_ARTIST_ID,
+          name: SWAY_USERNAME,
+          bio: SWAY_BIO,
+          profilePictureDataUrl: SWAY_PROFILE_PIC_DATA_URI,
+          links: [],
+          followers: allUsers.filter(u => u.id !== SWAY_ARTIST_ID).map(u => u.id), // Auto-follow by existing users if profile created late
+          subscribers: [],
+          thirdPartyPaymentLinks: [],
+        };
+        localStorage.setItem(swayProfileKey, JSON.stringify(swayArtistProfileData));
+        // console.log("SWAY Official profile seeded from main page.");
+      }
+    }
+
+  }, [isMounted, currentUser, router, allUsers]);
 
   const fanUser = useMemo(() => {
     if (currentUser && currentUser.role === 'fan') {
