@@ -19,6 +19,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { Progress } from "@/components/ui/progress";
+import { SearchArtists } from "@/components/SearchArtists"; // Import the search component
 import {
   Select,
   SelectContent,
@@ -215,7 +216,6 @@ export default function SwayFeedPage() {
       router.push('/login');
     }
 
-    // Seed SWAY Official Profile if it doesn't exist
     if (isMounted && typeof window !== 'undefined') {
       const swayProfileKey = `${ARTIST_PROFILE_BASE_KEY}-${SWAY_ARTIST_ID}`;
       const storedSwayProfile = localStorage.getItem(swayProfileKey);
@@ -226,12 +226,11 @@ export default function SwayFeedPage() {
           bio: SWAY_BIO,
           profilePictureDataUrl: SWAY_PROFILE_PIC_DATA_URI,
           links: [],
-          followers: allUsers.filter(u => u.id !== SWAY_ARTIST_ID).map(u => u.id), // Auto-follow by existing users if profile created late
+          followers: allUsers.filter(u => u.id !== SWAY_ARTIST_ID).map(u => u.id), 
           subscribers: [],
           thirdPartyPaymentLinks: [],
         };
         localStorage.setItem(swayProfileKey, JSON.stringify(swayArtistProfileData));
-        // console.log("SWAY Official profile seeded from main page.");
       }
     }
 
@@ -254,9 +253,6 @@ export default function SwayFeedPage() {
 
   const followedPosts = useMemo(() => {
     if (fanUser) {
-      // A more robust implementation would check the fan's actual list of followed artists
-      // or query artists who have this fan in their `followers` list.
-      // For now, it uses MOCK_FOLLOWED_ARTIST_IDS which includes SWAY_ARTIST_ID.
       return sortedAllPosts.filter(post => MOCK_FOLLOWED_ARTIST_IDS.includes(post.artistId));
     }
     return [];
@@ -603,13 +599,15 @@ export default function SwayFeedPage() {
   return (
     <main className="flex flex-col items-center min-h-screen p-4 md:p-8 bg-background text-foreground font-sans">
       <div className="w-full max-w-2xl mx-auto space-y-6">
-        <header className="flex items-center justify-between py-6">
-          <div className="flex-1">
+        <header className="flex items-center justify-between py-6 gap-4">
+          <div>
             <Link href="/">
                 <SwayLogo />
             </Link>
           </div>
-
+          <div className="flex-grow flex justify-center max-w-xs sm:max-w-sm md:max-w-md">
+            <SearchArtists />
+          </div>
           <div className="flex items-center space-x-2">
             <Link href="/" passHref>
                 <Button variant="ghost" size="icon" aria-label="Home">

@@ -23,6 +23,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
+import { SearchArtists } from "@/components/SearchArtists"; // Import the search component
 
 
 const CURRENT_USER_KEY = "sway-currentUser";
@@ -154,10 +155,6 @@ export default function ArtistProfilePage() {
       toast({ title: "Already Subscribed", description: "You are already subscribed to this artist.", variant: "default" });
       return;
     }
-
-    // For now, we just mock the subscription. A real app would take this to a payment page.
-    // The subscriptionTier.description would be useful on that dedicated payment page.
-    // toast({ title: "Redirecting to Subscription...", description: `About to subscribe to ${artistProfile.name} for $${artistProfile.subscriptionTier.price.toFixed(2)}. ${artistProfile.subscriptionTier.description || ""}` });
 
     const fanId = fanUser.id;
     const updatedArtistSubscribers = [...(artistProfile.subscribers || []), fanId];
@@ -356,11 +353,14 @@ export default function ArtistProfilePage() {
     return (
        <main className="flex flex-col items-center min-h-screen p-4 md:p-8 bg-background text-foreground font-sans">
         <div className="w-full max-w-2xl mx-auto space-y-8">
-          <header className="flex items-center justify-between py-6">
-            <div className="flex-1">
+          <header className="flex items-center justify-between py-6 gap-4">
+            <div>
                 <Link href="/">
                     <SwayLogo />
                 </Link>
+            </div>
+            <div className="flex-grow flex justify-center max-w-xs sm:max-w-sm md:max-w-md">
+              <SearchArtists />
             </div>
             <div className="flex items-center space-x-2">
                 <Link href="/" passHref>
@@ -420,11 +420,14 @@ export default function ArtistProfilePage() {
   return (
     <main className="flex flex-col items-center min-h-screen p-4 md:p-8 bg-background text-foreground font-sans">
       <div className="w-full max-w-2xl mx-auto space-y-6">
-        <header className="flex items-center justify-between py-6">
-            <div className="flex-1">
+        <header className="flex items-center justify-between py-6 gap-4">
+            <div>
                 <Link href="/">
                     <SwayLogo />
                 </Link>
+            </div>
+            <div className="flex-grow flex justify-center max-w-xs sm:max-w-sm md:max-w-md">
+              <SearchArtists />
             </div>
           <div className="flex items-center space-x-2">
              <Link href="/" passHref>
