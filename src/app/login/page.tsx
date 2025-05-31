@@ -12,16 +12,26 @@ import { useToast } from "@/hooks/use-toast";
 import useLocalStorage from '@/hooks/use-local-storage';
 import { SwayLogo } from '@/components/icons/SwayLogo';
 import { User, UserCog, LogIn, UserPlusIcon, Mail, Lock } from 'lucide-react';
-import type { AppUser, Fan, Artist } from '@/lib/types';
+import type { AppUser, Fan, Artist, ArtistProfile } from '@/lib/types';
 import { Skeleton } from "@/components/ui/skeleton";
 
 const USERS_KEY = "sway-users";
 const CURRENT_USER_KEY = "sway-currentUser";
+const ARTIST_PROFILE_BASE_KEY = "sway-artistProfile"; // For SWAY profile
+
+// SWAY Official Account Details
+const SWAY_ARTIST_ID = "sway_official_artist";
+const SWAY_USERNAME = "SWAY Official";
+const SWAY_EMAIL = "starstruckunlimited@gmail.com";
+const SWAY_PASSWORD = "sway_default_password"; // Prototype only
+const SWAY_PROFILE_PIC_DATA_URI = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDAiIGhlaWdodD0iNTAiIHZpZXdCb3g9IjAgMCAxMDAgNTAiPjxyZWN0IHdpZHRoPSIxMDAiIGhlaWdodD0iNTAiIGZpbGw9IiMyNjIyMjkiIC8+PHRleHQgeD0iNTAiIHk9IjMwIiBmb250LWZhbWlseT0iQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjAiIGZpbGw9IiNGOTczMTYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtd2VpZ2h0PSJib2xkIj5TV0FZPC90ZXh0Pjwvc3ZnPg==";
+const SWAY_BIO = "Welcome to SWAY! Follow us for platform updates, news, and tips on how to make the most of your experience.";
+
 
 // This component contains the original logic that uses useSearchParams
 function LoginPageInternal() {
   const router = useRouter();
-  const searchParams = useSearchParams(); // This is the hook causing the build error without Suspense
+  const searchParams = useSearchParams(); 
   const { toast } = useToast();
   
   const [users, setUsers] = useLocalStorage<AppUser[]>(USERS_KEY, []);
@@ -52,6 +62,40 @@ function LoginPageInternal() {
       }
     }
   }, [isMounted, currentUser, router]); 
+
+  // Seed SWAY official account if it doesn't exist
+  useEffect(() => {
+    if (isMounted) {
+      const swayUserExists = users.some(user => user.id === SWAY_ARTIST_ID);
+      if (!swayUserExists) {
+        const swayArtistUser: Artist = {
+          id: SWAY_ARTIST_ID,
+          username: SWAY_USERNAME,
+          email: SWAY_EMAIL,
+          role: 'artist',
+          password: SWAY_PASSWORD,
+        };
+        setUsers(prevUsers => [...prevUsers, swayArtistUser]);
+      }
+
+      const swayProfileKey = `${ARTIST_PROFILE_BASE_KEY}-${SWAY_ARTIST_ID}`;
+      const storedSwayProfile = localStorage.getItem(swayProfileKey);
+      if (!storedSwayProfile) {
+        const swayArtistProfile: ArtistProfile = {
+          artistId: SWAY_ARTIST_ID,
+          name: SWAY_USERNAME,
+          bio: SWAY_BIO,
+          profilePictureDataUrl: SWAY_PROFILE_PIC_DATA_URI,
+          links: [],
+          followers: [],
+          subscribers: [],
+          thirdPartyPaymentLinks: [],
+        };
+        localStorage.setItem(swayProfileKey, JSON.stringify(swayArtistProfile));
+      }
+    }
+  }, [isMounted, users, setUsers]);
+
 
   const handleLogin = (role: 'fan' | 'artist') => {
     if (!loginUsername.trim() || !loginEmail.trim() || !loginPassword.trim()) {
@@ -96,12 +140,29 @@ function LoginPageInternal() {
     }
 
     const newUser: AppUser = role === 'fan' 
-      ? { id: `user_${Date.now()}_${Math.random().toString(36).substring(2,9)}`, username: signupUsername.trim(), email: signupEmail.trim(), role: 'fan', password: signupPassword.trim(), points: 0 }
+      ? { id: `user_${Date.now()}_${Math.random().toString(36).substring(2,9)}`, username: signupUsername.trim(), email: signupEmail.trim(), role: 'fan', password: signupPassword.trim(), points: 0, subscriptions: [] }
       : { id: `user_${Date.now()}_${Math.random().toString(36).substring(2,9)}`, username: signupUsername.trim(), email: signupEmail.trim(), role: 'artist', password: signupPassword.trim() };
     
-    setUsers([...users, newUser]);
+    setUsers(prevUsers => [...prevUsers, newUser]);
     setCurrentUser(newUser);
     toast({ title: "Signup Successful", description: `Welcome, ${newUser.username}!` });
+
+    // Auto-follow SWAY Official account
+    const swayProfileKey = `${ARTIST_PROFILE_BASE_KEY}-${SWAY_ARTIST_ID}`;
+    const storedSwayProfileString = localStorage.getItem(swayProfileKey);
+    if (storedSwayProfileString) {
+      try {
+        const swayProfile: ArtistProfile = JSON.parse(storedSwayProfileString);
+        if (swayProfile && swayProfile.followers && !swayProfile.followers.includes(newUser.id)) {
+          swayProfile.followers.push(newUser.id);
+          localStorage.setItem(swayProfileKey, JSON.stringify(swayProfile));
+          toast({ title: "Auto-followed SWAY Official", description: "You are now following SWAY for updates!"});
+        }
+      } catch (e) {
+        console.error("Failed to update SWAY Official followers", e);
+      }
+    }
+    
     router.push(role === 'fan' ? '/' : '/artist-admin');
   };
   
@@ -312,3 +373,5 @@ export default function AccountPage() {
     </Suspense>
   );
 }
+
+    

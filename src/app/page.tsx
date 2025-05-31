@@ -5,7 +5,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Settings, Heart, MessageCircle, UserCircle, List, BarChart3, Users, Home, PlusSquare, Tag, Layers, Newspaper, Filter, ChevronsDown, Send, Check, Share2 } from "lucide-react";
+import { Settings, Heart, MessageCircle, UserCircle, List, BarChart3, Users, Home, PlusSquare, Tag, Layers, Newspaper, Filter, ChevronsDown, Send, Check, Share2, LogOut } from "lucide-react";
 import { formatDistanceToNow } from 'date-fns';
 
 import { SwayLogo } from "@/components/icons/SwayLogo";
@@ -34,7 +34,34 @@ const ARTIST_PROFILE_BASE_KEY = "sway-artistProfile";
 const MOCK_BASE_TIMESTAMP = new Date('2024-07-30T10:00:00Z').getTime();
 const NEWS_ITEMS_PER_PAGE = 5;
 
+// SWAY Official Account Details (for posts)
+const SWAY_ARTIST_ID = "sway_official_artist";
+const SWAY_USERNAME = "SWAY Official";
+const SWAY_PROFILE_PIC_DATA_URI = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDAiIGhlaWdodD0iNTAiIHZpZXdCb3g9IjAgMCAxMDAgNTAiPjxyZWN0IHdpZHRoPSIxMDAiIGhlaWdodD0iNTAiIGZpbGw9IiMyNjIyMjkiIC8+PHRleHQgeD0iNTAiIHk9IjMwIiBmb250LWZhbWlseT0iQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjAiIGZpbGw9IiNGOTczMTYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtd2VpZ2h0PSJib2xkIj5TV0FZPC90ZXh0Pjwvc3ZnPg==";
+
+
 const initialMockPosts: Post[] = [
+  {
+    id: 'swaypost1',
+    artistId: SWAY_ARTIST_ID,
+    artistName: SWAY_USERNAME,
+    artistProfilePictureUrl: SWAY_PROFILE_PIC_DATA_URI,
+    message: '🎉 Welcome to Sway! Connect with your favorite artists, discover new music, and engage like never before. #WelcomeToSway #ArtistFanConnection',
+    photoDataUrl: 'https://placehold.co/600x400.png',
+    timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 5, // 5 mins ago
+    likes: ['fan1', 'fan2'],
+    comments: [],
+    hashtags: ["#WelcomeToSway", "#ArtistFanConnection", "#NewPlatform"],
+    categories: ["Tech", "Music", "Community"],
+    poll: {
+      question: "What feature are you most excited about?",
+      options: [
+        { id: "swayopt1_1", text: "Exclusive Content", votes: ['fan1'] },
+        { id: "swayopt1_2", text: "Artist Interactions", votes: ['fan2'] },
+        { id: "swayopt1_3", text: "News Feed", votes: [] },
+      ]
+    }
+  },
   {
     id: 'mockpost1',
     artistId: 'artistMock1',
@@ -70,6 +97,19 @@ const initialMockPosts: Post[] = [
     comments: [],
     hashtags: ["#StudioLife", "#NewMusic", "#Synthwave"],
     categories: ["Music", "Digital Art"],
+  },
+  {
+    id: 'swaypost2',
+    artistId: SWAY_ARTIST_ID,
+    artistName: SWAY_USERNAME,
+    artistProfilePictureUrl: SWAY_PROFILE_PIC_DATA_URI,
+    message: 'Did you know? You can earn points by interacting with posts, following artists, and subscribing! Check your profile for your point balance. #SwayPoints #FanEngagement',
+    photoDataUrl: 'https://placehold.co/600x400.png',
+    timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 60 * 6, // 6 hours ago
+    likes: ['fan3', 'fan4'],
+    comments: [],
+    hashtags: ["#SwayPoints", "#FanEngagement", "#GetInvolved"],
+    categories: ["Community", "Platform Update"],
   },
   {
     id: 'mockpost3',
@@ -111,7 +151,7 @@ const initialMockPosts: Post[] = [
   },
 ];
 
-const MOCK_FOLLOWED_ARTIST_IDS = ['artistMock1', 'artistMock3'];
+const MOCK_FOLLOWED_ARTIST_IDS = ['artistMock1', 'artistMock3', SWAY_ARTIST_ID]; // SWAY added here
 
 const mockNewsItems: NewsItem[] = [
   { id: 'news1', headline: 'Blockbuster Movie Sequel Announced for Next Summer', sourceName: 'Variety', sourceUrl: 'https://variety.com', articleUrl: '#', thumbnailUrl: 'https://placehold.co/300x200.png', category: 'Film', timestamp: MOCK_BASE_TIMESTAMP - 1000 * 60 * 5, description: 'The highly anticipated sequel to "Galactic Warriors" is set to start production soon.', dataAiHint: "movie film" },
@@ -192,6 +232,9 @@ export default function SwayFeedPage() {
 
   const followedPosts = useMemo(() => {
     if (fanUser) {
+      // A more robust implementation would check the fan's actual list of followed artists
+      // or query artists who have this fan in their `followers` list.
+      // For now, it uses MOCK_FOLLOWED_ARTIST_IDS which includes SWAY_ARTIST_ID.
       return sortedAllPosts.filter(post => MOCK_FOLLOWED_ARTIST_IDS.includes(post.artistId));
     }
     return [];
@@ -321,7 +364,6 @@ export default function SwayFeedPage() {
         });
         toast({ title: "Content shared!" });
       } catch (error) {
-        // User cancelled share or error occurred
         if ((error as Error).name !== 'AbortError') {
           toast({ title: "Error sharing", description: (error as Error).message, variant: "destructive" });
         }
@@ -336,6 +378,10 @@ export default function SwayFeedPage() {
     }
   };
 
+  const handleLogout = () => {
+    setCurrentUser(null);
+    router.push('/login');
+  };
 
   if (!isMounted || !currentUser) {
     return (
@@ -569,6 +615,11 @@ export default function SwayFeedPage() {
                 </Avatar>
               </Button>
             </Link>
+            { currentUser && 
+                <Button variant="ghost" size="icon" onClick={handleLogout} aria-label="Logout">
+                    <LogOut className="w-6 h-6 text-muted-foreground hover:text-primary" />
+                </Button>
+            }
             <Link href={settingsLinkPath} passHref>
               <Button variant="ghost" size="icon" aria-label="Account Settings or Admin Panel">
                 <Settings className="w-6 h-6 text-muted-foreground hover:text-primary" />
@@ -682,4 +733,6 @@ export default function SwayFeedPage() {
     </main>
   );
 }
+    
+
     
