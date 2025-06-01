@@ -179,7 +179,7 @@ export default function ArtistAdminPage() {
       followers: storedProfile?.followers || [], 
       subscriptionTier: (data.subscriptionTier?.price !== undefined || data.subscriptionTier?.description ) ? 
         { price: data.subscriptionTier.price, description: data.subscriptionTier.description || "" } : undefined,
-      subscribers: storedProfile?.subscribers || [],
+      subscribers: storedProfile?.subscribers || [], 
       thirdPartyPaymentLinks: data.thirdPartyPaymentLinks,
     };
     setStoredProfile(updatedProfile); 
