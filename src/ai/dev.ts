@@ -2,25 +2,17 @@
 import { config } from 'dotenv';
 config();
 
-import { genkit, configureGenkit, defineFlow, devMode, logLevel } from 'genkit';
+import { genkit } from 'genkit'; // Import the genkit factory
 import { googleAI } from '@genkit-ai/googleai';
 
-// Configure a local Genkit instance for this dev script
-configureGenkit({
-  plugins: [googleAI({ models: ['gemini-1.5-flash'] })],
-  logLevel: logLevel.debug,
-  enableTracingAndMetrics: true,
-  devMode: devMode.WorkersOrFunctions, // or devMode.FlowServer if you prefer
+// Create a local Genkit instance for development/testing this flow
+const localDevAI = genkit({
+  plugins: [googleAI()], // Configure plugins directly
+  // No need for logLevel or devMode here for this simple script
 });
 
-// Create a local AI instance for this script to use for generation
-const localDevAI = genkit();
-
-// Import flows to make them available to the dev server/tools
-import '@/ai/flows/generate-content-from-lyrics-and-photo.ts';
-import '@/ai/flows/generate-social-post.ts';
-
-export const helloFlow = defineFlow(
+// Define a flow using the local AI instance
+export const helloFlow = localDevAI.defineFlow(
   {
     name: 'helloFlow',
     inputSchema: String,
@@ -33,7 +25,7 @@ export const helloFlow = defineFlow(
       model: 'gemini-1.5-flash', // Ensure this model is available/configured
     });
 
-    console.log(response.text);
+    console.log(response.text); // Access text directly as per Genkit v1.x
 
     return response.text;
   }
@@ -42,4 +34,4 @@ export const helloFlow = defineFlow(
 // Example of running the flow (optional, for local testing)
 // You might run this with a command like `genkit flow:run helloFlow '"Chris"'`
 // or by uncommenting the line below and running `tsx src/ai/dev.ts`
-// helloFlow('Chris');
+// helloFlow('ChrisFromDev');
