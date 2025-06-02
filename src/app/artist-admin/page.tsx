@@ -39,7 +39,7 @@ const thirdPartyPaymentLinkSchema = z.object({
 
 const subscriptionTierSchema = z.object({
   price: z.coerce.number().min(0, "Price cannot be negative.").optional(),
-  description: z.string().max(200, "Subscription benefits description is too long.").optional(), 
+  description: z.string().max(200, "Subscription benefits description is too long.").optional(),
 }).optional();
 
 const artistProfileFormSchema = z.object({
@@ -56,9 +56,9 @@ type ArtistProfileFormData = z.infer<typeof artistProfileFormSchema>;
 export default function ArtistAdminPage() {
   const router = useRouter();
   const { toast } = useToast();
-  
+
   const [currentUser, setCurrentUser] = useLocalStorage<AppUser | null>(CURRENT_USER_KEY, null);
-  
+
   const artistUser = useMemo(() => {
     if (currentUser && currentUser.role === 'artist') {
       return currentUser as ArtistType;
@@ -70,14 +70,14 @@ export default function ArtistAdminPage() {
   const artistPostsKey = useMemo(() => artistUser ? `${ARTIST_POSTS_BASE_KEY}-${artistUser.id}` : null, [artistUser]);
 
   const [storedProfile, setStoredProfile] = useLocalStorage<ArtistProfile | null>(artistProfileKey || "sway-dummyProfileKey", null);
-  
+
   const [profilePicturePreview, setProfilePicturePreview] = useState<string | null>(null);
   const [isMounted, setIsMounted] = useState(false);
 
   const { control, register, handleSubmit, reset, setValue, watch, formState: { errors, isDirty } } = useForm<ArtistProfileFormData>({
     resolver: zodResolver(artistProfileFormSchema),
     defaultValues: {
-      name: "", 
+      name: "",
       bio: "",
       profilePictureDataUrl: undefined,
       links: [],
@@ -117,7 +117,7 @@ export default function ArtistAdminPage() {
         reset(profileToReset);
       } else {
         reset({
-          name: artistUser.username, 
+          name: artistUser.username,
           bio: "",
           profilePictureDataUrl: undefined,
           links: [],
@@ -127,11 +127,11 @@ export default function ArtistAdminPage() {
       }
     }
   }, [isMounted, artistUser, storedProfile, reset, artistProfileKey]);
-  
+
   const currentProfilePictureDataUrl = watch("profilePictureDataUrl");
-  
+
   useEffect(() => {
-    if (isMounted) { 
+    if (isMounted) {
       if (currentProfilePictureDataUrl) {
         setProfilePicturePreview(currentProfilePictureDataUrl);
       } else {
@@ -144,14 +144,14 @@ export default function ArtistAdminPage() {
   const handleProfilePictureChange = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      if (file.size > 2 * 1024 * 1024) { 
+      if (file.size > 2 * 1024 * 1024) {
         toast({ title: "File too large", description: "Profile picture must be less than 2MB.", variant: "destructive" });
-        e.target.value = ""; 
+        e.target.value = "";
         return;
       }
       if (!file.type.startsWith("image/")) {
         toast({ title: "Invalid file type", description: "Please select an image file.", variant: "destructive" });
-        e.target.value = ""; 
+        e.target.value = "";
         return;
       }
       const reader = new FileReader();
@@ -172,21 +172,21 @@ export default function ArtistAdminPage() {
     }
     const updatedProfile: ArtistProfile = {
       artistId: artistUser.id,
-      name: data.name, 
+      name: data.name,
       bio: data.bio,
       profilePictureDataUrl: data.profilePictureDataUrl,
       links: data.links,
-      followers: storedProfile?.followers || [], 
-      subscriptionTier: (data.subscriptionTier?.price !== undefined || data.subscriptionTier?.description ) ? 
+      followers: storedProfile?.followers || [],
+      subscriptionTier: (data.subscriptionTier && typeof data.subscriptionTier.price === 'number') ?
         { price: data.subscriptionTier.price, description: data.subscriptionTier.description || "" } : undefined,
-      subscribers: storedProfile?.subscribers || [], 
+      subscribers: storedProfile?.subscribers || [],
       thirdPartyPaymentLinks: data.thirdPartyPaymentLinks,
     };
-    setStoredProfile(updatedProfile); 
+    setStoredProfile(updatedProfile);
     toast({ title: "Profile Saved", description: "Your artist profile has been updated." });
-    reset(data); 
+    reset(data);
   };
-  
+
   const handleLogout = () => {
     setCurrentUser(null);
     router.push('/login');
@@ -429,15 +429,15 @@ export default function ArtistAdminPage() {
                 <CardDescription>Share a message and an optional photo with your fans on Sway.</CardDescription>
             </CardHeader>
             <CardContent>
-                <PostCreator 
+                <PostCreator
                     currentArtistId={artistUser.id}
-                    currentArtistName={watch("name") || artistUser.username} 
+                    currentArtistName={watch("name") || artistUser.username}
                     currentArtistProfilePictureUrl={currentProfilePictureDataUrl}
                     postsStorageKey={artistPostsKey}
                 />
             </CardContent>
         </Card>
-        
+
          <footer className="text-center py-8 text-muted-foreground">
           <p>&copy; {new Date().getFullYear()} Sway. Manage your presence.</p>
         </footer>
